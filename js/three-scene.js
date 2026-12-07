@@ -6,6 +6,7 @@
 
     const THREE = window.THREE;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let compactViewport = window.innerWidth <= 720;
 
     const canvas = document.createElement("canvas");
     canvas.id = "hz-3d-bg";
@@ -122,17 +123,15 @@
     hypercubePositionAttribute.setUsage(THREE.DynamicDrawUsage);
     hypercubeGeometry.setAttribute("position", hypercubePositionAttribute);
 
-    const hypercube = new THREE.LineSegments(
-        hypercubeGeometry,
-        new THREE.LineBasicMaterial({
-            color: 0xe7c787,
-            transparent: true,
-            opacity: 0.3,
-            blending: THREE.AdditiveBlending,
-            depthWrite: false,
-            toneMapped: false
-        })
-    );
+    const hypercubeMaterial = new THREE.LineBasicMaterial({
+        color: 0xe7c787,
+        transparent: true,
+        opacity: 0.3,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false
+    });
+    const hypercube = new THREE.LineSegments(hypercubeGeometry, hypercubeMaterial);
     hypercube.position.copy(mainObject.position);
     hypercube.frustumCulled = false;
     scene.add(hypercube);
@@ -158,15 +157,16 @@
     hypercubeVerticesGlow.frustumCulled = false;
     scene.add(hypercubeVerticesGlow);
 
-    let compactViewport = window.innerWidth <= 720;
-
     function updateResponsiveLayout() {
         compactViewport = window.innerWidth <= 720;
-        const sceneScale = compactViewport ? 0.62 : 1;
+        const sceneScale = compactViewport ? 0.8 : 1;
         mainObject.scale.setScalar(sceneScale);
         ring.scale.setScalar(sceneScale);
         hypercube.scale.setScalar(sceneScale);
         hypercubeVerticesGlow.scale.setScalar(sceneScale);
+        particleMaterial.size = compactViewport ? 0.08 : 0.035;
+        hypercubeMaterial.opacity = compactViewport ? 0.72 : 0.3;
+        hypercubeVerticesGlow.material.size = compactViewport ? 0.12 : 0.065;
     }
 
     updateResponsiveLayout();
@@ -266,7 +266,7 @@
     function animate() {
         requestAnimationFrame(animate);
 
-        const horizontalScale = compactViewport ? 0.2 : 1;
+        const horizontalScale = compactViewport ? 0.1 : 1;
         const cameraDistanceScale = compactViewport ? 1.25 : 1;
         const elapsed = clock.getElapsedTime();
         const poseEase = reducedMotion ? 0.025 : 0.055;

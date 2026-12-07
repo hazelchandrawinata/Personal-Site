@@ -836,6 +836,12 @@ a {
     pointer-events: none;
 }
 
+@media (max-width: 720px) {
+    #hz-3d-bg {
+        opacity: .95;
+    }
+}
+
 :focus-visible {
     outline: 1px solid var(--gold);
     outline-offset: 4px;
@@ -852,6 +858,6 @@ a {
     }
 
     #hz-3d-bg {
-        opacity: .35;
+        opacity: .55;
     }
 }
