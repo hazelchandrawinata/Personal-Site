@@ -38,6 +38,23 @@
         let width = 0;
         let height = 0;
         let pixelRatio = 1;
+        let currentSlide = 0;
+        let targetSlide = 0;
+        const pointer = { x: 0, y: 0 };
+        const pointerTarget = { x: 0, y: 0 };
+
+        function updatePointer(event) {
+            const interactionScale = reducedMotion ? 0.55 : 1;
+            pointerTarget.x = (event.clientX / window.innerWidth - 0.5) * 2 * interactionScale;
+            pointerTarget.y = (event.clientY / window.innerHeight - 0.5) * 2 * interactionScale;
+        }
+
+        window.addEventListener("presentation:slidechange", event => {
+            const index = event.detail && event.detail.index;
+            if (Number.isInteger(index) && index >= 0) targetSlide = index;
+        });
+        window.addEventListener("pointermove", updatePointer, { passive: true });
+        window.addEventListener("pointerdown", updatePointer, { passive: true });
 
         function resize() {
             width = window.innerWidth;
@@ -53,13 +70,20 @@
         function draw(timestamp) {
             const elapsed = timestamp * 0.001 * motionScale;
             const compactViewport = width <= 720;
-            const centerX = width * (compactViewport ? 0.58 : 0.72);
-            const centerY = height * 0.46;
+            const slideEase = reducedMotion ? 0.035 : 0.075;
+            const pointerEase = reducedMotion ? 0.08 : 0.14;
+            currentSlide += (targetSlide - currentSlide) * slideEase;
+            pointer.x += (pointerTarget.x - pointer.x) * pointerEase;
+            pointer.y += (pointerTarget.y - pointer.y) * pointerEase;
+            const slideOffsetX = Math.sin(currentSlide * 0.65) * width * 0.02;
+            const slideOffsetY = Math.cos(currentSlide * 0.65) * height * 0.008;
+            const centerX = width * (compactViewport ? 0.58 : 0.72) + slideOffsetX + pointer.x * width * 0.025;
+            const centerY = height * 0.46 + slideOffsetY + pointer.y * height * 0.015;
             const sceneScale = Math.min(width, height) * (compactViewport ? 0.15 : 0.21);
-            const xwAngle = elapsed * 0.19;
+            const xwAngle = elapsed * 0.19 + currentSlide * 0.035 + pointer.x * 0.06;
             const ywAngle = elapsed * 0.13;
             const zwAngle = elapsed * 0.09;
-            const xyAngle = elapsed * 0.08;
+            const xyAngle = elapsed * 0.08 + pointer.y * 0.05;
             const projected = vertices.map(vertex => {
                 let [x, y, z, w] = vertex;
                 let rotated = x * Math.cos(xwAngle) - w * Math.sin(xwAngle);
@@ -89,8 +113,9 @@
                 context.globalAlpha = 0.18 + (Math.sin(elapsed * 0.6 + particle.phase) + 1) * 0.12;
                 context.beginPath();
                 context.arc(
-                    particle.x * width,
-                    particle.y * height + Math.sin(elapsed * 0.25 + particle.phase) * 3,
+                    (particle.x * width + slideOffsetX + pointer.x * width * 0.018 + width) % width,
+                    (particle.y * height + slideOffsetY + pointer.y * height * 0.012
+                        + Math.sin(elapsed * 0.25 + particle.phase) * 3 + height) % height,
                     particle.size,
                     0,
                     Math.PI * 2
@@ -322,13 +347,13 @@
     const motionScale = reducedMotion ? 0.2 : 1;
     const slidePoses = [
         { objectX: 3.3, objectY: 0, objectZ: -1, cameraX: 0, cameraY: 0, cameraZ: 9, lookX: 0, lookY: 0, rotation: 0, particleRotation: 0 },
-        { objectX: -2.9, objectY: -0.3, objectZ: -1.5, cameraX: -0.18, cameraY: -0.08, cameraZ: 8.7, lookX: -0.1, lookY: -0.05, rotation: 0.35, particleRotation: 0.08 },
-        { objectX: 3.1, objectY: 0.45, objectZ: -1.3, cameraX: 0.2, cameraY: 0.12, cameraZ: 9.3, lookX: 0.1, lookY: 0.05, rotation: -0.25, particleRotation: -0.06 },
-        { objectX: -3.2, objectY: 0.15, objectZ: -0.8, cameraX: -0.22, cameraY: 0.08, cameraZ: 8.65, lookX: -0.12, lookY: 0.04, rotation: 0.55, particleRotation: 0.1 },
-        { objectX: 3.5, objectY: -0.4, objectZ: -1.5, cameraX: 0.25, cameraY: -0.1, cameraZ: 9.2, lookX: 0.14, lookY: -0.04, rotation: -0.45, particleRotation: -0.1 },
-        { objectX: -2.8, objectY: -0.25, objectZ: -1.2, cameraX: -0.16, cameraY: -0.06, cameraZ: 8.8, lookX: -0.08, lookY: -0.03, rotation: 0.2, particleRotation: 0.06 },
-        { objectX: 3.2, objectY: 0.35, objectZ: -0.9, cameraX: 0.18, cameraY: 0.1, cameraZ: 9.25, lookX: 0.1, lookY: 0.05, rotation: -0.35, particleRotation: -0.08 },
-        { objectX: -3.15, objectY: 0.35, objectZ: -1.5, cameraX: -0.2, cameraY: 0.1, cameraZ: 8.6, lookX: -0.12, lookY: 0.05, rotation: 0.45, particleRotation: 0.09 },
+        { objectX: -2.9, objectY: -0.3, objectZ: -1.5, cameraX: -0.18, cameraY: -0.08, cameraZ: 8.7, lookX: -0.1, lookY: -0.05, rotation: 0.35, particleRotation: 0.35 },
+        { objectX: 3.1, objectY: 0.45, objectZ: -1.3, cameraX: 0.2, cameraY: 0.12, cameraZ: 9.3, lookX: 0.1, lookY: 0.05, rotation: -0.25, particleRotation: -0.25 },
+        { objectX: -3.2, objectY: 0.15, objectZ: -0.8, cameraX: -0.22, cameraY: 0.08, cameraZ: 8.65, lookX: -0.12, lookY: 0.04, rotation: 0.55, particleRotation: 0.45 },
+        { objectX: 3.5, objectY: -0.4, objectZ: -1.5, cameraX: 0.25, cameraY: -0.1, cameraZ: 9.2, lookX: 0.14, lookY: -0.04, rotation: -0.45, particleRotation: -0.35 },
+        { objectX: -2.8, objectY: -0.25, objectZ: -1.2, cameraX: -0.16, cameraY: -0.06, cameraZ: 8.8, lookX: -0.08, lookY: -0.03, rotation: 0.2, particleRotation: 0.25 },
+        { objectX: 3.2, objectY: 0.35, objectZ: -0.9, cameraX: 0.18, cameraY: 0.1, cameraZ: 9.25, lookX: 0.1, lookY: 0.05, rotation: -0.35, particleRotation: -0.3 },
+        { objectX: -3.15, objectY: 0.35, objectZ: -1.5, cameraX: -0.2, cameraY: 0.1, cameraZ: 8.6, lookX: -0.12, lookY: 0.05, rotation: 0.45, particleRotation: 0.4 },
         { objectX: 3.25, objectY: -0.1, objectZ: -1, cameraX: 0, cameraY: 0, cameraZ: 9, lookX: 0, lookY: 0, rotation: 0, particleRotation: 0 }
     ];
     const currentPose = { ...slidePoses[0] };
@@ -341,12 +366,14 @@
         }
     });
 
-    if (!reducedMotion) {
-        window.addEventListener("pointermove", event => {
-            target.x = (event.clientX / window.innerWidth - 0.5) * 2;
-            target.y = (event.clientY / window.innerHeight - 0.5) * 2;
-        });
+    function updatePointer(event) {
+        const interactionScale = reducedMotion ? 0.55 : 1;
+        target.x = (event.clientX / window.innerWidth - 0.5) * 2 * interactionScale;
+        target.y = (event.clientY / window.innerHeight - 0.5) * 2 * interactionScale;
     }
+
+    window.addEventListener("pointermove", updatePointer, { passive: true });
+    window.addEventListener("pointerdown", updatePointer, { passive: true });
 
     // Animation
     const clock = new THREE.Clock();
@@ -433,7 +460,11 @@
         mainObject.rotation.y = elapsed * 0.16 * motionScale + mouse.x * 0.22 + currentPose.rotation;
 
         ring.rotation.z = elapsed * 0.08 * motionScale + currentPose.rotation * 0.35;
-        particles.rotation.y = elapsed * 0.012 * motionScale + currentPose.particleRotation;
+        particles.rotation.set(
+            mouse.y * 0.08,
+            elapsed * 0.025 * motionScale + currentPose.particleRotation + mouse.x * 0.12,
+            mouse.x * 0.06
+        );
         goldLight.position.set(currentPose.objectX * horizontalScale + mouse.x * 0.35, 3 + currentPose.objectY, 5);
 
         updateHypercube(elapsed);
