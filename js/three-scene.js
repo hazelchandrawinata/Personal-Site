@@ -354,8 +354,10 @@
     function updateResponsiveLayout() {
         compactViewport = window.innerWidth <= 720;
         const sceneScale = compactViewport ? 0.8 : 1;
-        mainObject.visible = !compactViewport;
-        ring.visible = !compactViewport;
+        const touchViewport = window.matchMedia("(pointer: coarse)").matches;
+        const showOuterGeometry = !compactViewport && !touchViewport;
+        mainObject.visible = showOuterGeometry;
+        ring.visible = showOuterGeometry;
         mainObject.scale.setScalar(sceneScale);
         ring.scale.setScalar(sceneScale);
         hypercube.scale.setScalar(sceneScale);
