@@ -158,6 +158,19 @@
     hypercubeVerticesGlow.frustumCulled = false;
     scene.add(hypercubeVerticesGlow);
 
+    let compactViewport = window.innerWidth <= 720;
+
+    function updateResponsiveLayout() {
+        compactViewport = window.innerWidth <= 720;
+        const sceneScale = compactViewport ? 0.62 : 1;
+        mainObject.scale.setScalar(sceneScale);
+        ring.scale.setScalar(sceneScale);
+        hypercube.scale.setScalar(sceneScale);
+        hypercubeVerticesGlow.scale.setScalar(sceneScale);
+    }
+
+    updateResponsiveLayout();
+
     // Mouse interaction
     const mouse = { x: 0, y: 0 };
     const target = { x: 0, y: 0 };
@@ -253,6 +266,8 @@
     function animate() {
         requestAnimationFrame(animate);
 
+        const horizontalScale = compactViewport ? 0.2 : 1;
+        const cameraDistanceScale = compactViewport ? 1.25 : 1;
         const elapsed = clock.getElapsedTime();
         const poseEase = reducedMotion ? 0.025 : 0.055;
 
@@ -264,7 +279,7 @@
         });
 
         const floatOffset = Math.sin(elapsed * 0.24) * 0.08 * motionScale;
-        mainObject.position.set(currentPose.objectX, currentPose.objectY + floatOffset, currentPose.objectZ);
+        mainObject.position.set(currentPose.objectX * horizontalScale, currentPose.objectY + floatOffset, currentPose.objectZ);
         ring.position.copy(mainObject.position);
         hypercube.position.copy(mainObject.position);
         hypercubeVerticesGlow.position.copy(mainObject.position);
@@ -273,17 +288,17 @@
 
         ring.rotation.z = elapsed * 0.08 * motionScale + currentPose.rotation * 0.35;
         particles.rotation.y = elapsed * 0.012 * motionScale + currentPose.particleRotation;
-        goldLight.position.set(currentPose.objectX + mouse.x * 0.35, 3 + currentPose.objectY, 5);
+        goldLight.position.set(currentPose.objectX * horizontalScale + mouse.x * 0.35, 3 + currentPose.objectY, 5);
 
         updateHypercube(elapsed);
 
-        camera.position.x += (currentPose.cameraX + mouse.x * 0.35 - camera.position.x) * poseEase;
+        camera.position.x += (currentPose.cameraX * horizontalScale + mouse.x * 0.35 - camera.position.x) * poseEase;
         camera.position.y += (currentPose.cameraY - mouse.y * 0.25 - camera.position.y) * poseEase;
         camera.position.z += (
-            currentPose.cameraZ + Math.sin(elapsed * 0.18) * 0.12 * motionScale - camera.position.z
+            currentPose.cameraZ * cameraDistanceScale + Math.sin(elapsed * 0.18) * 0.12 * motionScale - camera.position.z
         ) * poseEase;
 
-        camera.lookAt(currentPose.lookX, currentPose.lookY, 0);
+        camera.lookAt(currentPose.lookX * horizontalScale, currentPose.lookY, 0);
 
         renderer.render(scene, camera);
     }
@@ -292,6 +307,7 @@
 
     // Responsive
     window.addEventListener("resize", () => {
+        updateResponsiveLayout();
         camera.aspect = window.innerWidth / window.innerHeight;
         camera.updateProjectionMatrix();
 
