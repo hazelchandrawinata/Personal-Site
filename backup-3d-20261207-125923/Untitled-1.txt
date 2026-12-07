@@ -1,6 +1,0 @@
-git config user.name "Hazel Chandrawinata"
-git config user.email "hazelchandrawinata47@gmail.com"
-git add index.html css js assets .github
-git commit -m "Initial website"
-git remote add origin "https://github.com/HazelChandrawinata/hazel-personal-website.git"
-git push -u origin main
