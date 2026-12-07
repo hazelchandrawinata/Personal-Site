@@ -29,65 +29,7 @@
             }
         }
 
-        const phi = (1 + Math.sqrt(5)) / 2;
-        const baseObjectVertices = [
-            [-1, phi, 0], [1, phi, 0], [-1, -phi, 0], [1, -phi, 0],
-            [0, -1, phi], [0, 1, phi], [0, -1, -phi], [0, 1, -phi],
-            [phi, 0, -1], [phi, 0, 1], [-phi, 0, -1], [-phi, 0, 1]
-        ].map(([x, y, z]) => {
-            const length = Math.sqrt(x * x + y * y + z * z);
-            return [x / length, y / length, z / length];
-        });
-        const objectFaces = [
-            [0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11],
-            [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8],
-            [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9],
-            [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]
-        ];
-        const objectVertices = baseObjectVertices.slice();
-        const midpointCache = new Map();
-
-        function getMidpoint(start, end) {
-            const key = `${Math.min(start, end)}:${Math.max(start, end)}`;
-            if (midpointCache.has(key)) return midpointCache.get(key);
-
-            const startVertex = objectVertices[start];
-            const endVertex = objectVertices[end];
-            const midpoint = [
-                (startVertex[0] + endVertex[0]) / 2,
-                (startVertex[1] + endVertex[1]) / 2,
-                (startVertex[2] + endVertex[2]) / 2
-            ];
-            const length = Math.sqrt(midpoint[0] ** 2 + midpoint[1] ** 2 + midpoint[2] ** 2);
-            const index = objectVertices.push(midpoint.map(value => value / length)) - 1;
-            midpointCache.set(key, index);
-            return index;
-        }
-
-        const subdividedFaces = [];
-        objectFaces.forEach(([a, b, c]) => {
-            const ab = getMidpoint(a, b);
-            const bc = getMidpoint(b, c);
-            const ca = getMidpoint(c, a);
-            subdividedFaces.push(
-                [a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]
-            );
-        });
-        const objectEdges = [];
-        const objectEdgeKeys = new Set();
-
-        subdividedFaces.forEach(face => {
-            for (let side = 0; side < 3; side++) {
-                const start = face[side];
-                const end = face[(side + 1) % 3];
-                const key = `${Math.min(start, end)}:${Math.max(start, end)}`;
-                if (objectEdgeKeys.has(key)) continue;
-                objectEdgeKeys.add(key);
-                objectEdges.push([start, end]);
-            }
-        });
-
-        const particles = Array.from({ length: 450 }, () => ({
+        const particles = Array.from({ length: 360 }, () => ({
             x: Math.random(),
             y: Math.random(),
             size: Math.random() * 1.8 + 1,
@@ -205,53 +147,6 @@
                 context.lineWidth = 1.5;
                 context.stroke();
             }
-
-            const ringRadius = sceneScale * 2.8;
-            const ringTilt = 1.1;
-            const ringRotation = elapsed * 0.08 + currentSlide * 0.035;
-            context.beginPath();
-            for (let index = 0; index <= 90; index++) {
-                const angle = index / 90 * Math.PI * 2 + ringRotation;
-                const x = Math.cos(angle) * ringRadius;
-                const y = Math.sin(angle) * ringRadius * Math.cos(ringTilt);
-                const z = Math.sin(angle) * ringRadius * Math.sin(ringTilt);
-                const perspective = 4 / (4 - z * 0.04);
-                const pointX = centerX + x * perspective;
-                const pointY = centerY - y * perspective;
-                if (index === 0) context.moveTo(pointX, pointY);
-                else context.lineTo(pointX, pointY);
-            }
-            context.closePath();
-            context.strokeStyle = "rgba(214, 179, 106, 0.5)";
-            context.lineWidth = compactViewport ? 1.2 : 1;
-            context.shadowColor = "rgba(214, 179, 106, 0.35)";
-            context.shadowBlur = 7;
-            context.stroke();
-            context.shadowBlur = 0;
-
-            const objectScale = sceneScale * (compactViewport ? 1.9 : 1.05);
-            const objectRotation = elapsed * 0.16 + currentSlide * 0.2 + pointer.x * 0.12;
-            const objectTilt = elapsed * 0.12 + pointer.y * 0.1;
-            const projectedObject = objectVertices.map(([x, y, z]) => {
-                const rotatedX = x * Math.cos(objectRotation) - z * Math.sin(objectRotation);
-                const rotatedZ = x * Math.sin(objectRotation) + z * Math.cos(objectRotation);
-                const rotatedY = y * Math.cos(objectTilt) - rotatedZ * Math.sin(objectTilt);
-                const tiltedZ = y * Math.sin(objectTilt) + rotatedZ * Math.cos(objectTilt);
-                const perspective = 4.2 / (4.2 - tiltedZ * 0.2);
-                return {
-                    x: centerX + rotatedX * objectScale * perspective,
-                    y: centerY - rotatedY * objectScale * perspective
-                };
-            });
-
-            context.beginPath();
-            objectEdges.forEach(([start, end]) => {
-                context.moveTo(projectedObject[start].x, projectedObject[start].y);
-                context.lineTo(projectedObject[end].x, projectedObject[end].y);
-            });
-            context.strokeStyle = "rgba(214, 179, 106, 0.42)";
-            context.lineWidth = compactViewport ? 1.1 : 0.9;
-            context.stroke();
 
             context.beginPath();
             edges.forEach(([start, end]) => {
