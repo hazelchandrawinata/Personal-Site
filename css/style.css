@@ -284,15 +284,6 @@ a {
     will-change: transform;
 }
 
-.visual-caption {
-    position: absolute;
-    right: 0;
-    bottom: -20px;
-    color: var(--muted);
-    font-size: 8px;
-    letter-spacing: 2px;
-}
-
 .content-slide {
     grid-template-columns: 1fr;
     align-content: center;

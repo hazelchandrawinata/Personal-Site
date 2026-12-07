@@ -322,12 +322,6 @@
         height: min(48vh, 390px);
     }
 
-    .visual-caption {
-        right: -9px;
-        bottom: -16px;
-        font-size: 6px;
-    }
-
     .content-slide {
         gap: 16px;
     }
