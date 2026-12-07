@@ -1,6 +1,135 @@
 ﻿(() => {
+    function startCanvasFallback() {
+        const canvas = document.createElement("canvas");
+        canvas.id = "hz-3d-bg";
+        canvas.setAttribute("aria-hidden", "true");
+
+        const context = canvas.getContext("2d");
+        if (!context) {
+            console.error("Canvas 2D is unavailable; the animated background cannot start.");
+            return;
+        }
+
+        document.body.prepend(canvas);
+
+        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const motionScale = reducedMotion ? 0.2 : 1;
+        const vertices = Array.from({ length: 16 }, (_, index) => [
+            index & 1 ? 1 : -1,
+            index & 2 ? 1 : -1,
+            index & 4 ? 1 : -1,
+            index & 8 ? 1 : -1
+        ]);
+        const edges = [];
+
+        for (let vertex = 0; vertex < vertices.length; vertex++) {
+            for (let axis = 0; axis < 4; axis++) {
+                const neighbor = vertex ^ (1 << axis);
+                if (vertex < neighbor) edges.push([vertex, neighbor]);
+            }
+        }
+
+        const particles = Array.from({ length: 300 }, () => ({
+            x: Math.random(),
+            y: Math.random(),
+            size: Math.random() * 1.1 + 0.5,
+            phase: Math.random() * Math.PI * 2
+        }));
+        let width = 0;
+        let height = 0;
+        let pixelRatio = 1;
+
+        function resize() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+            canvas.width = Math.round(width * pixelRatio);
+            canvas.height = Math.round(height * pixelRatio);
+            canvas.style.width = `${width}px`;
+            canvas.style.height = `${height}px`;
+            context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+        }
+
+        function draw(timestamp) {
+            const elapsed = timestamp * 0.001 * motionScale;
+            const compactViewport = width <= 720;
+            const centerX = width * (compactViewport ? 0.58 : 0.72);
+            const centerY = height * 0.46;
+            const sceneScale = Math.min(width, height) * (compactViewport ? 0.15 : 0.21);
+            const xwAngle = elapsed * 0.19;
+            const ywAngle = elapsed * 0.13;
+            const zwAngle = elapsed * 0.09;
+            const xyAngle = elapsed * 0.08;
+            const projected = vertices.map(vertex => {
+                let [x, y, z, w] = vertex;
+                let rotated = x * Math.cos(xwAngle) - w * Math.sin(xwAngle);
+                w = x * Math.sin(xwAngle) + w * Math.cos(xwAngle);
+                x = rotated;
+                rotated = y * Math.cos(ywAngle) - w * Math.sin(ywAngle);
+                w = y * Math.sin(ywAngle) + w * Math.cos(ywAngle);
+                y = rotated;
+                rotated = z * Math.cos(zwAngle) - w * Math.sin(zwAngle);
+                w = z * Math.sin(zwAngle) + w * Math.cos(zwAngle);
+                z = rotated;
+                rotated = x * Math.cos(xyAngle) - y * Math.sin(xyAngle);
+                y = x * Math.sin(xyAngle) + y * Math.cos(xyAngle);
+                x = rotated;
+
+                const perspective = 3.8 / (3.8 - w);
+                const depth = 5 / (5 - z * perspective * 0.25);
+                return {
+                    x: centerX + x * perspective * sceneScale * depth,
+                    y: centerY - y * perspective * sceneScale * depth
+                };
+            });
+
+            context.clearRect(0, 0, width, height);
+            context.fillStyle = "#d6b36a";
+            particles.forEach(particle => {
+                context.globalAlpha = 0.18 + (Math.sin(elapsed * 0.6 + particle.phase) + 1) * 0.12;
+                context.beginPath();
+                context.arc(
+                    particle.x * width,
+                    particle.y * height + Math.sin(elapsed * 0.25 + particle.phase) * 3,
+                    particle.size,
+                    0,
+                    Math.PI * 2
+                );
+                context.fill();
+            });
+
+            context.globalAlpha = 1;
+            context.beginPath();
+            edges.forEach(([start, end]) => {
+                context.moveTo(projected[start].x, projected[start].y);
+                context.lineTo(projected[end].x, projected[end].y);
+            });
+            context.strokeStyle = "rgba(231, 199, 135, 0.68)";
+            context.lineWidth = compactViewport ? 1.2 : 1;
+            context.shadowColor = "rgba(231, 199, 135, 0.55)";
+            context.shadowBlur = 6;
+            context.stroke();
+            context.shadowBlur = 0;
+
+            context.fillStyle = "#ffdf9a";
+            projected.forEach(point => {
+                context.beginPath();
+                context.arc(point.x, point.y, compactViewport ? 2 : 1.6, 0, Math.PI * 2);
+                context.fill();
+            });
+
+            context.globalAlpha = 1;
+            window.requestAnimationFrame(draw);
+        }
+
+        window.addEventListener("resize", resize);
+        resize();
+        window.requestAnimationFrame(draw);
+    }
+
     if (!window.THREE) {
-        console.warn("Three.js belum berhasil dimuat.");
+        console.warn("Three.js did not load; using the Canvas 2D background.");
+        startCanvasFallback();
         return;
     }
 
@@ -10,7 +139,6 @@
 
     const canvas = document.createElement("canvas");
     canvas.id = "hz-3d-bg";
-    document.body.prepend(canvas);
 
     const scene = new THREE.Scene();
     scene.fog = new THREE.FogExp2(0x080808, 0.035);
@@ -24,15 +152,32 @@
 
     camera.position.z = 9;
 
-    const renderer = new THREE.WebGLRenderer({
-        canvas,
-        alpha: true,
-        antialias: true
-    });
+    let renderer;
+    try {
+        renderer = new THREE.WebGLRenderer({
+            canvas,
+            alpha: true,
+            antialias: true
+        });
+    } catch (error) {
+        console.warn("WebGL could not start; using the Canvas 2D background.", error);
+        startCanvasFallback();
+        return;
+    }
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.7));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setClearColor(0x000000, 0);
+    document.body.prepend(canvas);
+    let webglAvailable = true;
+    canvas.addEventListener("webglcontextlost", event => {
+        event.preventDefault();
+        webglAvailable = false;
+        console.warn("WebGL context was lost; using the Canvas 2D background.");
+        renderer.dispose();
+        canvas.remove();
+        startCanvasFallback();
+    }, { once: true });
 
     // Lighting
     scene.add(new THREE.AmbientLight(0xffffff, 1.2));
@@ -264,6 +409,7 @@
     }
 
     function animate() {
+        if (!webglAvailable) return;
         requestAnimationFrame(animate);
 
         const horizontalScale = compactViewport ? 0.1 : 1;
