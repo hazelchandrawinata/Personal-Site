@@ -73,6 +73,12 @@
 
     .intro-visual {
         height: min(58vh, 500px);
+        justify-content: flex-start;
+    }
+
+    .intro-portrait {
+        width: 130%;
+        max-width: none;
     }
 
     .intro-statement {
@@ -247,6 +253,12 @@
 
     .closing-visual {
         height: min(68vh, 560px);
+        justify-content: flex-start;
+    }
+
+    .closing-portrait {
+        width: 125%;
+        max-width: none;
     }
 
     .closing-headline {
@@ -320,6 +332,10 @@
 
     .intro-visual {
         height: min(48vh, 390px);
+    }
+
+    .intro-portrait {
+        width: 138%;
     }
 
     .content-slide {
@@ -583,6 +599,10 @@
 
     .closing-visual {
         height: min(56vh, 420px);
+    }
+
+    .closing-portrait {
+        width: 130%;
     }
 
     .presentation-controls {
