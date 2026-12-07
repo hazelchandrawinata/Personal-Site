@@ -26,14 +26,17 @@ jobs:
         uses: actions/checkout@v4
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
+      - name: Prepare website files
+        run: |
+          mkdir -p _site/css _site/js _site/assets/images
+          cp index.html _site/
+          cp css/style.css css/responsive.css _site/css/
+          cp js/animation.js js/interaction.js js/main.js js/three-scene.js _site/js/
+          cp assets/images/closing-portrait.png assets/images/portrait-transparent.png _site/assets/images/
       - name: Upload website
         uses: actions/upload-pages-artifact@v3
         with:
-          path: |
-            index.html
-            css/
-            js/
-            assets/
+          path: _site
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4

@@ -1,0 +1,76 @@
+﻿@media (max-width: 900px) {
+    .hero-content {
+        grid-template-columns: 1fr;
+        gap: 65px;
+    }
+
+    .hero-text {
+        text-align: center;
+    }
+
+    .gold-line {
+        margin: 25px auto;
+    }
+
+    .hero-actions {
+        justify-content: center;
+    }
+
+    .hero-visual {
+        margin-bottom: 40px;
+    }
+
+    .navbar nav {
+        display: none;
+    }
+}
+
+@media (max-width: 600px) {
+    .navbar {
+        padding: 25px 6%;
+    }
+
+    .contact-link {
+        font-size: 8px;
+    }
+
+    .hero {
+        padding: 130px 6% 100px;
+    }
+
+    .hero h1 {
+        font-size: 52px;
+        letter-spacing: -2px;
+    }
+
+    .hero-description {
+        font-size: 13px;
+    }
+
+    .hero-actions {
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .portrait-frame {
+        width: 80%;
+    }
+
+    .hero-footer {
+        left: 6%;
+        right: 6%;
+        bottom: 25px;
+    }
+
+    .content-section {
+        padding: 110px 7%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+    }
+}
