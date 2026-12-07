@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#080808">
+    <meta name="description" content="The professional profile of Hazel Chandrawinata.">
+
+    <title>Hazel Chandrawinata | Personal Profile</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/responsive.css">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+    <script src="js/three-scene.js" defer></script>
+    <script src="js/main.js" defer></script>
+    <script src="js/animation.js" defer></script>
+    <script src="js/interaction.js" defer></script>
+</head>
+
+<body>
+    <div class="loader" aria-hidden="true">
+        <div class="loader-content">
+            <span>HC.</span>
+            <div class="loader-line"></div>
+            <p>PERSONAL IDENTITY</p>
+        </div>
+    </div>
+
+    <div class="cursor-glow" aria-hidden="true"></div>
+
+    <header class="navbar">
+        <a href="#slide-1" class="logo" data-goto="0" aria-label="Go to introduction">HC<span>.</span></a>
+        <nav class="nav-links" aria-label="Slide navigation">
+            <button type="button" data-goto="0" aria-label="Slide 1: Introduction">01</button>
+            <button type="button" data-goto="1" aria-label="Slide 2: About me">02</button>
+            <button type="button" data-goto="2" aria-label="Slide 3: Education">03</button>
+            <button type="button" data-goto="3" aria-label="Slide 4: Experience">04</button>
+            <button type="button" data-goto="4" aria-label="Slide 5: Areas of interest">05</button>
+            <button type="button" data-goto="5" aria-label="Slide 6: Recognition and participation">06</button>
+            <button type="button" data-goto="6" aria-label="Slide 7: Professional capabilities">07</button>
+            <button type="button" data-goto="7" aria-label="Slide 8: Vision and principles">08</button>
+            <button type="button" data-goto="8" aria-label="Slide 9: Closing">09</button>
+        </nav>
+        <span class="header-label">PERSONAL PROFILE</span>
+    </header>
+
+    <main id="presentation" aria-live="polite">
+        <section class="slide slide-intro is-active" id="slide-1" data-title="Introduction" aria-labelledby="intro-title">
+            <div class="slide-grid" aria-hidden="true"></div>
+            <div class="slide-glow" aria-hidden="true"></div>
+            <div class="intro-copy slide-copy">
+                <p class="eyebrow reveal-item"><span class="status-dot"></span>PERSONAL PROFILE / INDONESIA</p>
+                <h1 class="intro-title reveal-item" id="intro-title">Hazel<br><span>Chandrawinata.</span></h1>
+                <div class="gold-line reveal-item"></div>
+                <p class="intro-statement reveal-item">BUILDING KNOWLEDGE.<br>DEVELOPING PERSPECTIVES.<br>CREATING OPPORTUNITIES.</p>
+                <p class="intro-identity reveal-item">Management Student <span>|</span> Business &amp; Finance Enthusiast</p>
+            </div>
+            <div class="intro-visual reveal-item">
+                <img src="assets/images/portrait-transparent.png" alt="Portrait of Hazel Chandrawinata" class="intro-portrait">
+                <span class="visual-caption">01 / PERSONAL IDENTITY</span>
+            </div>
+        </section>
+
+        <section class="slide content-slide about-slide" id="slide-2" data-title="About Me" aria-labelledby="about-title" aria-hidden="true">
+            <div class="section-number">02 / ABOUT ME</div>
+            <div class="about-layout">
+                <h2 class="slide-heading reveal-item" id="about-title">Professional,<br><span>adaptable, and driven to grow.</span></h2>
+                <div class="about-copy reveal-item">
+                    <p>I am a Management student with experience in operational support and a growing interest in banking, finance, and business development.</p>
+                    <p>I value continuous learning, effective communication, professional responsibility, and the ability to adapt to evolving business environments.</p>
+                </div>
+            </div>
+            <div class="about-keywords" aria-label="Core values">
+                <span class="reveal-item">CONTINUOUS LEARNING</span>
+                <span class="reveal-item">COMMUNICATION</span>
+                <span class="reveal-item">RESPONSIBILITY</span>
+                <span class="reveal-item">ADAPTABILITY</span>
+            </div>
+        </section>
+
+        <section class="slide content-slide education-slide" id="slide-3" data-title="Education" aria-labelledby="education-title" aria-hidden="true">
+            <div class="section-number">03 / EDUCATION</div>
+            <div class="education-content">
+                <p class="eyebrow reveal-item">ACADEMIC BACKGROUND</p>
+                <h2 class="university-name reveal-item" id="education-title">Universitas<br><span>Gunadarma.</span></h2>
+                <div class="education-details reveal-item">
+                    <p>Bachelor of Management</p>
+                    <p>Faculty of Economics</p>
+                    <p>Undergraduate Student</p>
+                </div>
+            </div>
+            <div class="education-mark" aria-hidden="true">03</div>
+        </section>
+
+        <section class="slide content-slide experience-slide" id="slide-4" data-title="Professional Experience" aria-labelledby="experience-title" aria-hidden="true">
+            <div class="section-number">04 / PROFESSIONAL EXPERIENCE</div>
+            <div class="experience-heading">
+                <p class="eyebrow reveal-item">OPERATIONAL SUPPORT</p>
+                <h2 class="slide-heading reveal-item" id="experience-title">PT Artha<br><span>Rodamas Seal.</span></h2>
+            </div>
+            <ol class="responsibility-list">
+                <li class="reveal-item"><span>01</span>Coordinated goods delivery and shipping activities.</li>
+                <li class="reveal-item"><span>02</span>Managed online shop accounts.</li>
+                <li class="reveal-item"><span>03</span>Supported daily operational activities.</li>
+                <li class="reveal-item"><span>04</span>Assisted with administrative and business processes.</li>
+            </ol>
+        </section>
+
+        <section class="slide content-slide interests-slide" id="slide-5" data-title="Research and Analysis" aria-labelledby="interests-title" aria-hidden="true">
+            <div class="section-number">05 / RESEARCH &amp; ANALYSIS</div>
+            <div class="interests-intro">
+                <h2 class="slide-heading reveal-item" id="interests-title">Areas of<br><span>interest.</span></h2>
+                <p class="reveal-item">Exploring economic developments, financial markets, geopolitical dynamics, and institutional structures.</p>
+            </div>
+            <div class="interest-grid">
+                <article class="interest-card reveal-item">
+                    <button class="interest-toggle" type="button" aria-expanded="false" aria-controls="interest-details-1">
+                        <span>01</span><strong>Economics</strong><i aria-hidden="true">+</i>
+                    </button>
+                    <div class="interest-details" id="interest-details-1" aria-hidden="true" inert>
+                        <div class="interest-details-inner">
+                            <ul><li>Macroeconomic Developments</li><li>Monetary Policy</li><li>Inflation</li><li>Economic Growth</li></ul>
+                        </div>
+                    </div>
+                </article>
+                <article class="interest-card reveal-item">
+                    <button class="interest-toggle" type="button" aria-expanded="false" aria-controls="interest-details-2">
+                        <span>02</span><strong>Financial Markets</strong><i aria-hidden="true">+</i>
+                    </button>
+                    <div class="interest-details" id="interest-details-2" aria-hidden="true" inert>
+                        <div class="interest-details-inner">
+                            <ul><li>Banking and Financial Institutions</li><li>Equity Markets</li><li>Bonds and Fixed Income</li><li>Digital Assets</li></ul>
+                        </div>
+                    </div>
+                </article>
+                <article class="interest-card reveal-item">
+                    <button class="interest-toggle" type="button" aria-expanded="false" aria-controls="interest-details-3">
+                        <span>03</span><strong>Geopolitics</strong><i aria-hidden="true">+</i>
+                    </button>
+                    <div class="interest-details" id="interest-details-3" aria-hidden="true" inert>
+                        <div class="interest-details-inner">
+                            <ul><li>International Relations</li><li>Global Strategic Developments</li><li>Geopolitical Risk</li></ul>
+                        </div>
+                    </div>
+                </article>
+                <article class="interest-card reveal-item">
+                    <button class="interest-toggle" type="button" aria-expanded="false" aria-controls="interest-details-4">
+                        <span>04</span><strong>Institutional Analysis</strong><i aria-hidden="true">+</i>
+                    </button>
+                    <div class="interest-details" id="interest-details-4" aria-hidden="true" inert>
+                        <div class="interest-details-inner">
+                            <ul><li>Institutional Structures</li><li>Economic Resilience</li><li>Cybersecurity Risks</li></ul>
+                        </div>
+                    </div>
+                </article>
+            </div>
+            <p class="interest-note">Personal interests and areas of exploration.</p>
+        </section>
+
+        <section class="slide content-slide recognition-slide" id="slide-6" data-title="Recognition and Participation" aria-labelledby="recognition-title" aria-hidden="true">
+            <div class="section-number">06 / RECOGNITION &amp; PARTICIPATION</div>
+            <div class="recognition-content">
+                <p class="eyebrow reveal-item">PARTICIPANT</p>
+                <h2 class="event-title reveal-item" id="recognition-title">Youth Creativity<br><span>Competition 2024.</span></h2>
+                <div class="recognition-details reveal-item">
+                    <p><span>ORGANIZER</span>Ministry of Home Affairs of the Republic of Indonesia</p>
+                    <p><span>THEME</span>Simultaneous Regional Elections and National Defense.</p>
+                </div>
+            </div>
+            <div class="recognition-index" aria-hidden="true">06</div>
+        </section>
+
+        <section class="slide content-slide capabilities-slide" id="slide-7" data-title="Skills and Expertise" aria-labelledby="capabilities-title" aria-hidden="true">
+            <div class="section-number">07 / SKILLS &amp; EXPERTISE</div>
+            <h2 class="slide-heading reveal-item" id="capabilities-title">Professional<br><span>capabilities.</span></h2>
+            <div class="capability-grid">
+                <article class="capability-card reveal-item">
+                    <span class="card-index">01</span>
+                    <h3>Business &amp; Operations</h3>
+                    <ul><li>Operational Support</li><li>Business Coordination</li><li>Administrative Management</li><li>E-commerce Support</li></ul>
+                </article>
+                <article class="capability-card reveal-item">
+                    <span class="card-index">02</span>
+                    <h3>Research &amp; Analytical</h3>
+                    <ul><li>Market Research</li><li>Analytical Thinking</li><li>Problem Solving</li><li>Financial Market Research</li></ul>
+                </article>
+                <article class="capability-card reveal-item">
+                    <span class="card-index">03</span>
+                    <h3>Technical &amp; Communication</h3>
+                    <ul><li>Website Development</li><li>Professional Communication</li><li>Adaptability</li><li>Organizational Skills</li></ul>
+                </article>
+            </div>
+        </section>
+
+        <section class="slide content-slide vision-slide" id="slide-8" data-title="Vision and Principles" aria-labelledby="vision-title" aria-hidden="true">
+            <div class="section-number">08 / VISION &amp; PRINCIPLES</div>
+            <div class="vision-layout">
+                <div class="vision-copy">
+                    <p class="eyebrow reveal-item">VISION</p>
+                    <h2 class="vision-statement reveal-item" id="vision-title">Building a future through knowledge, integrity, and strategic thinking.</h2>
+                    <p class="vision-description reveal-item">To continuously develop knowledge, strengthen professional capabilities, and contribute to meaningful progress in business, finance, and the broader economic environment.</p>
+                </div>
+                <div class="principles-grid">
+                    <article class="principle reveal-item"><span>01</span><h3>Integrity</h3><p>Upholding honesty, transparency, and accountability in every responsibility.</p></article>
+                    <article class="principle reveal-item"><span>02</span><h3>Continuous Learning</h3><p>Embracing knowledge, research, and new perspectives as foundations for growth.</p></article>
+                    <article class="principle reveal-item"><span>03</span><h3>Critical Thinking</h3><p>Making informed decisions through objective analysis and thoughtful evaluation.</p></article>
+                    <article class="principle reveal-item"><span>04</span><h3>Professional Excellence</h3><p>Maintaining discipline, consistency, and high standards in every undertaking.</p></article>
+                    <article class="principle reveal-item"><span>05</span><h3>Adaptability</h3><p>Remaining open to change, innovation, and evolving business environments.</p></article>
+                    <article class="principle reveal-item"><span>06</span><h3>Responsibility</h3><p>Taking ownership of decisions, commitments, and their consequences.</p></article>
+                </div>
+            </div>
+        </section>
+
+        <section class="slide closing-slide" id="slide-9" data-title="Closing" aria-labelledby="closing-title" aria-hidden="true">
+            <div class="closing-glow" aria-hidden="true"></div>
+            <div class="closing-copy">
+                <p class="eyebrow reveal-item">09 / CLOSING</p>
+                <h2 class="closing-name reveal-item" id="closing-title">Hazel<br><span>Chandrawinata.</span></h2>
+                <div class="gold-line reveal-item"></div>
+                <p class="closing-headline reveal-item">THE JOURNEY CONTINUES.</p>
+                <p class="closing-thanks reveal-item">THANK YOU.</p>
+            </div>
+            <div class="closing-visual">
+                <img src="assets/images/closing-portrait.png" alt="Hazel speaking behind a wooden lectern" class="closing-portrait">
+            </div>
+        </section>
+    </main>
+
+    <footer class="presentation-controls" aria-label="Presentation controls">
+        <button type="button" class="previous-slide" aria-label="Previous slide"><span aria-hidden="true">←</span><span class="control-label">PREVIOUS</span></button>
+        <div class="slide-progress" aria-live="polite"><span class="current-slide">01</span><span class="progress-rule"></span><span>09</span></div>
+        <button type="button" class="next-slide" aria-label="Next slide"><span class="control-label">NEXT</span><span aria-hidden="true">→</span></button>
+    </footer>
+</body>
+</html>
