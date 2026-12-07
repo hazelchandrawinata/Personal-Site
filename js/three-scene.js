@@ -40,6 +40,7 @@
         let pixelRatio = 1;
         let currentSlide = 0;
         let targetSlide = 0;
+        let pointerActivity = 0;
         const pointer = { x: 0, y: 0 };
         const pointerTarget = { x: 0, y: 0 };
 
@@ -47,6 +48,7 @@
             const interactionScale = reducedMotion ? 0.55 : 1;
             pointerTarget.x = (event.clientX / window.innerWidth - 0.5) * 2 * interactionScale;
             pointerTarget.y = (event.clientY / window.innerHeight - 0.5) * 2 * interactionScale;
+            pointerActivity = 1;
         }
 
         window.addEventListener("presentation:slidechange", event => {
@@ -76,10 +78,14 @@
             currentSlide += (targetSlide - currentSlide) * slideEase;
             pointer.x += (pointerTarget.x - pointer.x) * pointerEase;
             pointer.y += (pointerTarget.y - pointer.y) * pointerEase;
+            pointerActivity = Math.max(0, pointerActivity - 0.015);
             const slideOffsetX = Math.sin(currentSlide * 0.65) * width * 0.02;
             const slideOffsetY = Math.cos(currentSlide * 0.65) * height * 0.008;
             const centerX = width * (compactViewport ? 0.58 : 0.72) + slideOffsetX + pointer.x * width * 0.025;
             const centerY = height * 0.46 + slideOffsetY + pointer.y * height * 0.015;
+            const touchX = (pointer.x * 0.5 + 0.5) * width;
+            const touchY = (pointer.y * 0.5 + 0.5) * height;
+            const touchRadius = Math.min(width * 0.42, compactViewport ? 180 : 260);
             const sceneScale = Math.min(width, height) * (compactViewport ? 0.15 : 0.21);
             const xwAngle = elapsed * 0.19 + currentSlide * 0.035 + pointer.x * 0.06;
             const ywAngle = elapsed * 0.13;
@@ -111,21 +117,36 @@
             context.clearRect(0, 0, width, height);
             context.fillStyle = "#d6b36a";
             particles.forEach(particle => {
-                context.globalAlpha = 0.32 + (Math.sin(particleElapsed * 0.85 + particle.phase) + 1) * 0.22;
+                context.globalAlpha = 0.32 + (Math.sin(particleElapsed * 1.4 + particle.phase) + 1) * 0.22;
+                let particleX = (particle.x * width + slideOffsetX + pointer.x * width * 0.018
+                    + Math.sin(particleElapsed * 1.05 + particle.phase) * 8 + width) % width;
+                let particleY = (particle.y * height + slideOffsetY + pointer.y * height * 0.012
+                    + Math.cos(particleElapsed * 0.8 + particle.phase) * 10 + height) % height;
+                const dx = particleX - touchX;
+                const dy = particleY - touchY;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                if (pointerActivity > 0 && distance > 0 && distance < touchRadius) {
+                    const falloff = 1 - distance / touchRadius;
+                    const ripple = 0.65 + Math.sin(particleElapsed * 5 - distance * 0.04) * 0.35;
+                    const force = falloff * pointerActivity * (compactViewport ? 32 : 48) * ripple;
+                    particleX += dx / distance * force;
+                    particleY += dy / distance * force;
+                }
+
                 context.beginPath();
-                context.arc(
-                    (particle.x * width + slideOffsetX + pointer.x * width * 0.018
-                        + Math.sin(particleElapsed * 0.4 + particle.phase) * 8 + width) % width,
-                    (particle.y * height + slideOffsetY + pointer.y * height * 0.012
-                        + Math.cos(particleElapsed * 0.35 + particle.phase) * 10 + height) % height,
-                    particle.size,
-                    0,
-                    Math.PI * 2
-                );
+                context.arc(particleX, particleY, particle.size, 0, Math.PI * 2);
                 context.fill();
             });
 
             context.globalAlpha = 1;
+            if (pointerActivity > 0.02) {
+                context.beginPath();
+                context.arc(touchX, touchY, touchRadius * (1 - pointerActivity * 0.65), 0, Math.PI * 2);
+                context.strokeStyle = `rgba(255, 223, 154, ${pointerActivity * 0.38})`;
+                context.lineWidth = 1.5;
+                context.stroke();
+            }
             context.beginPath();
             edges.forEach(([start, end]) => {
                 context.moveTo(projected[start].x, projected[start].y);
@@ -246,18 +267,18 @@
     // Particle field
     const particleCount = 450;
     const positions = new Float32Array(particleCount * 3);
+    const basePositions = new Float32Array(particleCount * 3);
 
     for (let i = 0; i < particleCount; i++) {
-        positions[i * 3] = (Math.random() - 0.5) * 24;
-        positions[i * 3 + 1] = (Math.random() - 0.5) * 16;
-        positions[i * 3 + 2] = (Math.random() - 0.5) * 12;
+        positions[i * 3] = basePositions[i * 3] = (Math.random() - 0.5) * 24;
+        positions[i * 3 + 1] = basePositions[i * 3 + 1] = (Math.random() - 0.5) * 16;
+        positions[i * 3 + 2] = basePositions[i * 3 + 2] = (Math.random() - 0.5) * 12;
     }
 
     const particleGeometry = new THREE.BufferGeometry();
-    particleGeometry.setAttribute(
-        "position",
-        new THREE.BufferAttribute(positions, 3)
-    );
+    const particlePositionAttribute = new THREE.BufferAttribute(positions, 3);
+    particlePositionAttribute.setUsage(THREE.DynamicDrawUsage);
+    particleGeometry.setAttribute("position", particlePositionAttribute);
 
     const particleMaterial = new THREE.PointsMaterial({
         color: 0xd6b36a,
@@ -347,6 +368,7 @@
     // Mouse interaction
     const mouse = { x: 0, y: 0 };
     const target = { x: 0, y: 0 };
+    let pointerActivity = 0;
     const motionScale = reducedMotion ? 0.2 : 1;
     const slidePoses = [
         { objectX: 3.3, objectY: 0, objectZ: -1, cameraX: 0, cameraY: 0, cameraZ: 9, lookX: 0, lookY: 0, rotation: 0, particleRotation: 0 },
@@ -373,6 +395,7 @@
         const interactionScale = reducedMotion ? 0.55 : 1;
         target.x = (event.clientX / window.innerWidth - 0.5) * 2 * interactionScale;
         target.y = (event.clientY / window.innerHeight - 0.5) * 2 * interactionScale;
+        pointerActivity = 1;
     }
 
     window.addEventListener("pointermove", updatePointer, { passive: true });
@@ -438,6 +461,42 @@
         vertexPositionAttribute.needsUpdate = true;
     }
 
+    function updateInteractiveParticles(elapsed) {
+        pointerActivity = Math.max(0, pointerActivity - 0.015);
+        const halfHeight = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) * camera.position.z;
+        const cursorX = camera.position.x + mouse.x * halfHeight * camera.aspect;
+        const cursorY = camera.position.y - mouse.y * halfHeight;
+        const radius = compactViewport ? 2.4 : 3.8;
+        const radiusSquared = radius * radius;
+        const strength = pointerActivity * (compactViewport ? 1.8 : 2.2);
+
+        for (let i = 0; i < particleCount; i++) {
+            const offset = i * 3;
+            const baseX = basePositions[offset];
+            const baseY = basePositions[offset + 1];
+            const baseZ = basePositions[offset + 2];
+            const dx = baseX - cursorX;
+            const dy = baseY - cursorY;
+            const distanceSquared = dx * dx + dy * dy;
+
+            if (distanceSquared < radiusSquared && pointerActivity > 0) {
+                const distance = Math.max(Math.sqrt(distanceSquared), 0.001);
+                const falloff = 1 - distance / radius;
+                const ripple = 0.65 + Math.sin(elapsed * 5 - distance * 2.2) * 0.35;
+                const displacement = falloff * strength * ripple;
+                positions[offset] = baseX + dx / distance * displacement;
+                positions[offset + 1] = baseY + dy / distance * displacement;
+                positions[offset + 2] = baseZ + Math.sin(elapsed * 4 - distance * 2) * falloff * strength * 0.4;
+            } else {
+                positions[offset] = baseX;
+                positions[offset + 1] = baseY;
+                positions[offset + 2] = baseZ;
+            }
+        }
+
+        particlePositionAttribute.needsUpdate = true;
+    }
+
     function animate() {
         if (!webglAvailable) return;
         requestAnimationFrame(animate);
@@ -447,8 +506,9 @@
         const elapsed = clock.getElapsedTime();
         const poseEase = reducedMotion ? 0.025 : 0.055;
 
-        mouse.x += (target.x - mouse.x) * 0.035;
-        mouse.y += (target.y - mouse.y) * 0.035;
+        const pointerEase = reducedMotion ? 0.12 : 0.18;
+        mouse.x += (target.x - mouse.x) * pointerEase;
+        mouse.y += (target.y - mouse.y) * pointerEase;
 
         Object.keys(currentPose).forEach(key => {
             currentPose[key] += (targetPose[key] - currentPose[key]) * poseEase;
@@ -466,7 +526,7 @@
         const particleMotionScale = reducedMotion ? 0.65 : 1;
         particles.rotation.set(
             mouse.y * 0.08,
-            elapsed * 0.045 * particleMotionScale + currentPose.particleRotation + mouse.x * 0.12,
+            elapsed * 0.12 * particleMotionScale + currentPose.particleRotation + mouse.x * 0.12,
             mouse.x * 0.06
         );
         goldLight.position.set(currentPose.objectX * horizontalScale + mouse.x * 0.35, 3 + currentPose.objectY, 5);
@@ -481,6 +541,7 @@
 
         camera.lookAt(currentPose.lookX * horizontalScale, currentPose.lookY, 0);
 
+        updateInteractiveParticles(elapsed);
         renderer.render(scene, camera);
     }
 
