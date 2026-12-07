@@ -29,10 +29,10 @@
             }
         }
 
-        const particles = Array.from({ length: 300 }, () => ({
+        const particles = Array.from({ length: 360 }, () => ({
             x: Math.random(),
             y: Math.random(),
-            size: Math.random() * 1.1 + 0.5,
+            size: Math.random() * 1.8 + 1,
             phase: Math.random() * Math.PI * 2
         }));
         let width = 0;
@@ -69,6 +69,7 @@
 
         function draw(timestamp) {
             const elapsed = timestamp * 0.001 * motionScale;
+            const particleElapsed = timestamp * 0.001 * (reducedMotion ? 0.65 : 1);
             const compactViewport = width <= 720;
             const slideEase = reducedMotion ? 0.035 : 0.075;
             const pointerEase = reducedMotion ? 0.08 : 0.14;
@@ -110,12 +111,13 @@
             context.clearRect(0, 0, width, height);
             context.fillStyle = "#d6b36a";
             particles.forEach(particle => {
-                context.globalAlpha = 0.18 + (Math.sin(elapsed * 0.6 + particle.phase) + 1) * 0.12;
+                context.globalAlpha = 0.32 + (Math.sin(particleElapsed * 0.85 + particle.phase) + 1) * 0.22;
                 context.beginPath();
                 context.arc(
-                    (particle.x * width + slideOffsetX + pointer.x * width * 0.018 + width) % width,
+                    (particle.x * width + slideOffsetX + pointer.x * width * 0.018
+                        + Math.sin(particleElapsed * 0.4 + particle.phase) * 8 + width) % width,
                     (particle.y * height + slideOffsetY + pointer.y * height * 0.012
-                        + Math.sin(elapsed * 0.25 + particle.phase) * 3 + height) % height,
+                        + Math.cos(particleElapsed * 0.35 + particle.phase) * 10 + height) % height,
                     particle.size,
                     0,
                     Math.PI * 2
@@ -334,7 +336,8 @@
         ring.scale.setScalar(sceneScale);
         hypercube.scale.setScalar(sceneScale);
         hypercubeVerticesGlow.scale.setScalar(sceneScale);
-        particleMaterial.size = compactViewport ? 0.08 : 0.035;
+        particleMaterial.size = compactViewport ? 0.11 : 0.035;
+        particleMaterial.opacity = compactViewport ? 0.9 : 0.7;
         hypercubeMaterial.opacity = compactViewport ? 0.72 : 0.3;
         hypercubeVerticesGlow.material.size = compactViewport ? 0.12 : 0.065;
     }
@@ -460,9 +463,10 @@
         mainObject.rotation.y = elapsed * 0.16 * motionScale + mouse.x * 0.22 + currentPose.rotation;
 
         ring.rotation.z = elapsed * 0.08 * motionScale + currentPose.rotation * 0.35;
+        const particleMotionScale = reducedMotion ? 0.65 : 1;
         particles.rotation.set(
             mouse.y * 0.08,
-            elapsed * 0.025 * motionScale + currentPose.particleRotation + mouse.x * 0.12,
+            elapsed * 0.045 * particleMotionScale + currentPose.particleRotation + mouse.x * 0.12,
             mouse.x * 0.06
         );
         goldLight.position.set(currentPose.objectX * horizontalScale + mouse.x * 0.35, 3 + currentPose.objectY, 5);
