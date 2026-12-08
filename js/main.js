@@ -1,6 +1,7 @@
 document.addEventListener("DOMContentLoaded", () => {
     const slides = Array.from(document.querySelectorAll(".slide"));
     const progress = document.querySelector(".current-slide");
+    const slideProgress = document.querySelector(".slide-progress");
     const previousButton = document.querySelector(".previous-slide");
     const nextButton = document.querySelector(".next-slide");
     const navigationButtons = Array.from(document.querySelectorAll("[data-goto]"));
@@ -18,6 +19,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function updateControls() {
         progress.textContent = String(activeIndex + 1).padStart(2, "0");
+        if (slideProgress) {
+            const progressAmount = slides.length > 1 ? activeIndex / (slides.length - 1) : 0;
+            slideProgress.style.setProperty("--progress", String(progressAmount));
+        }
         previousButton.disabled = activeIndex === 0;
         nextButton.disabled = activeIndex === slides.length - 1;
 
@@ -32,20 +37,55 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function animateSlideContent(slide) {
-        const revealItems = slide.querySelectorAll(".reveal-item");
-        if (!revealItems.length || !window.gsap || reducedMotion) return;
+        const revealItems = slide.querySelectorAll(".reveal-item:not(.gold-line)");
+        const divider = slide.querySelector(".gold-line");
+        const closingVisual = slide.querySelector(".closing-visual");
+        if (!window.gsap || reducedMotion) return;
 
-        gsap.fromTo(revealItems, {
-            autoAlpha: 0,
-            y: 18
-        }, {
-            autoAlpha: 1,
-            y: 0,
-            duration: 0.65,
-            stagger: 0.07,
-            ease: "power2.out",
-            clearProps: "transform"
-        });
+        if (revealItems.length) {
+            gsap.fromTo(revealItems, {
+                autoAlpha: 0,
+                y: 20,
+                scale: 0.99
+            }, {
+                autoAlpha: 1,
+                y: 0,
+                scale: 1,
+                duration: 0.7,
+                stagger: 0.055,
+                ease: "power2.out",
+                clearProps: "transform"
+            });
+        }
+
+        if (divider) {
+            gsap.fromTo(divider, {
+                autoAlpha: 0,
+                scaleX: 0
+            }, {
+                autoAlpha: 1,
+                scaleX: 1,
+                duration: 0.55,
+                delay: 0.16,
+                ease: "power2.out",
+                clearProps: "transform"
+            });
+        }
+
+        if (closingVisual) {
+            gsap.fromTo(closingVisual, {
+                autoAlpha: 0,
+                y: 14,
+                scale: 0.99
+            }, {
+                autoAlpha: 1,
+                y: 0,
+                scale: 1,
+                duration: 0.8,
+                ease: "power2.out",
+                clearProps: "opacity,visibility,transform"
+            });
+        }
     }
 
     function notifySlideChange() {
@@ -73,7 +113,7 @@ document.addEventListener("DOMContentLoaded", () => {
         window.setTimeout(() => {
             previousSlide.classList.remove("is-exiting");
             isTransitioning = false;
-        }, reducedMotion ? 20 : 620);
+        }, reducedMotion ? 20 : 800);
     }
 
     function isInteractiveTarget(target) {
@@ -142,16 +182,38 @@ document.addEventListener("DOMContentLoaded", () => {
                 animateSlideContent(slides[activeIndex]);
             }
         })
+            .fromTo(".loader-content > span", {
+                autoAlpha: 0,
+                y: 12,
+                scale: 0.94,
+                letterSpacing: "0.16em"
+            }, {
+                autoAlpha: 1,
+                y: 0,
+                scale: 1,
+                letterSpacing: "0.02em",
+                duration: 0.55,
+                ease: "power3.out"
+            }, 0)
             .to(".loader-line", {
                 width: 180,
-                duration: 0.8,
+                duration: 0.72,
                 ease: "power2.inOut"
-            })
+            }, 0.08)
+            .fromTo(".loader-content p", {
+                autoAlpha: 0,
+                y: 6
+            }, {
+                autoAlpha: 1,
+                y: 0,
+                duration: 0.4,
+                ease: "power2.out"
+            }, 0.28)
             .to(loader, {
                 yPercent: -100,
-                duration: 0.75,
+                duration: 0.78,
                 ease: "power4.inOut"
-            });
+            }, 0.88);
     } else {
         if (loader) loader.hidden = true;
         animateSlideContent(slides[activeIndex]);

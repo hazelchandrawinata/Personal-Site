@@ -1,9 +1,177 @@
-﻿(() => {
-    function startCanvasFallback() {
-        const canvas = document.createElement("canvas");
-        canvas.id = "hz-3d-bg";
-        canvas.setAttribute("aria-hidden", "true");
+(() => {
+    const canvasId = "hz-3d-bg";
+    const compactQuery = window.matchMedia("(max-width: 720px)");
+    const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let compactViewport = compactQuery.matches;
+    let reducedMotion = reducedMotionQuery.matches;
+    const stateFields = [
+        "cameraX", "cameraY", "cameraZ", "lookX", "lookY", "cubeScale",
+        "connectionCount", "lineOpacity", "glowOpacity", "particleSpeed",
+        "particleOpacity", "floatAmplitude", "rotationSpeed", "rotationSpread",
+        "lightIntensity"
+    ];
+    const animationStates = [
+        {
+            theme: "Digital Identity",
+            nodes: [[0.19, 0.30, -0.25], [0.52, 0.20, 0.35], [0.82, 0.42, -0.5], [0.70, 0.75, 0.2], [0.30, 0.72, -0.1]],
+            compactNodes: [[0.70, 0.19, -0.25], [0.83, 0.17, 0.35], [0.93, 0.19, -0.5], [0.89, 0.27, 0.2], [0.73, 0.27, -0.1]],
+            cameraX: 0, cameraY: 0, cameraZ: 9.5, lookX: 0, lookY: 0,
+            cubeScale: 1, connectionCount: 7, lineOpacity: 0.12, glowOpacity: 0.045,
+            particleSpeed: 0.11, particleOpacity: 0.5, floatAmplitude: 0.075,
+            rotationSpeed: 0.11, rotationSpread: 0.19, lightIntensity: 0.55,
+            cubeColors: [0x00f5ff, 0x8b5cf6], connectionColor: 0x00f5ff, particleColor: 0x8b5cf6
+        },
+        {
+            theme: "Neural Network",
+            nodes: [[0.29, 0.34, -0.2], [0.50, 0.22, 0.25], [0.71, 0.34, -0.25], [0.65, 0.65, 0.3], [0.35, 0.65, -0.15]],
+            compactNodes: [[0.72, 0.20, -0.2], [0.82, 0.17, 0.25], [0.92, 0.20, -0.25], [0.90, 0.27, 0.3], [0.75, 0.27, -0.15]],
+            cameraX: 0, cameraY: 0, cameraZ: 8.9, lookX: 0, lookY: 0,
+            cubeScale: 0.94, connectionCount: 10, lineOpacity: 0.16, glowOpacity: 0.06,
+            particleSpeed: 0.2, particleOpacity: 0.62, floatAmplitude: 0.065,
+            rotationSpeed: 0.15, rotationSpread: 0.045, lightIntensity: 0.7,
+            cubeColors: [0x00f5ff, 0x8b5cf6], connectionColor: 0x00f5ff, particleColor: 0x00f5ff
+        },
+        {
+            theme: "Education",
+            nodes: [[0.50, 0.17, 0], [0.31, 0.38, -0.2], [0.69, 0.38, 0.2], [0.39, 0.67, -0.15], [0.61, 0.67, 0.15]],
+            compactNodes: [[0.83, 0.16, 0], [0.73, 0.21, -0.2], [0.93, 0.21, 0.2], [0.76, 0.27, -0.15], [0.90, 0.27, 0.15]],
+            cameraX: 0, cameraY: -0.08, cameraZ: 10.2, lookX: 0, lookY: 0.08,
+            cubeScale: 0.9, connectionCount: 6, lineOpacity: 0.1, glowOpacity: 0.035,
+            particleSpeed: 0.075, particleOpacity: 0.42, floatAmplitude: 0.035,
+            rotationSpeed: 0.075, rotationSpread: 0.16, lightIntensity: 0.42,
+            cubeColors: [0x8b5cf6, 0x00f5ff], connectionColor: 0x8b5cf6, particleColor: 0x00f5ff
+        },
+        {
+            theme: "Research and Analysis",
+            nodes: [[0.50, 0.18, 0.2], [0.81, 0.39, -0.2], [0.69, 0.74, 0.3], [0.31, 0.74, -0.3], [0.19, 0.39, 0.1]],
+            compactNodes: [[0.83, 0.16, 0.2], [0.93, 0.20, -0.2], [0.91, 0.27, 0.3], [0.75, 0.27, -0.3], [0.70, 0.20, 0.1]],
+            cameraX: 0, cameraY: 0, cameraZ: 10.5, lookX: 0, lookY: 0,
+            cubeScale: 1.05, connectionCount: 10, lineOpacity: 0.16, glowOpacity: 0.065,
+            particleSpeed: 0.19, particleOpacity: 0.62, floatAmplitude: 0.09,
+            rotationSpeed: 0.16, rotationSpread: 0.25, lightIntensity: 0.72,
+            cubeColors: [0x8b5cf6, 0x00f5ff], connectionColor: 0x8b5cf6, particleColor: 0x00f5ff
+        },
+        {
+            theme: "Achievements",
+            nodes: [[0.16, 0.78, -0.2], [0.34, 0.62, 0.2], [0.51, 0.48, -0.25], [0.68, 0.33, 0.25], [0.85, 0.18, -0.1]],
+            compactNodes: [[0.68, 0.27, -0.2], [0.75, 0.25, 0.2], [0.83, 0.22, -0.25], [0.89, 0.19, 0.25], [0.93, 0.16, -0.1]],
+            cameraX: 0.08, cameraY: -0.08, cameraZ: 9.2, lookX: 0, lookY: 0,
+            cubeScale: 0.97, connectionCount: 8, lineOpacity: 0.15, glowOpacity: 0.06,
+            particleSpeed: 0.14, particleOpacity: 0.58, floatAmplitude: 0.1,
+            rotationSpeed: 0.13, rotationSpread: 0.2, lightIntensity: 0.78,
+            cubeColors: [0x00f5ff, 0x8b5cf6], connectionColor: 0x00f5ff, particleColor: 0x8b5cf6
+        },
+        {
+            theme: "Skills and Expertise",
+            nodes: [[0.28, 0.28, 0.2], [0.72, 0.28, -0.2], [0.50, 0.50, 0.3], [0.28, 0.72, -0.25], [0.72, 0.72, 0.1]],
+            compactNodes: [[0.72, 0.17, 0.2], [0.91, 0.17, -0.2], [0.82, 0.22, 0.3], [0.72, 0.27, -0.25], [0.91, 0.27, 0.1]],
+            cameraX: 0, cameraY: 0, cameraZ: 10.1, lookX: 0, lookY: 0,
+            cubeScale: 0.92, connectionCount: 8, lineOpacity: 0.13, glowOpacity: 0.045,
+            particleSpeed: 0.1, particleOpacity: 0.5, floatAmplitude: 0.05,
+            rotationSpeed: 0.09, rotationSpread: 0.14, lightIntensity: 0.48,
+            cubeColors: [0x8b5cf6, 0x00f5ff], connectionColor: 0x8b5cf6, particleColor: 0x00f5ff
+        },
+        {
+            theme: "Vision and Principles",
+            nodes: [[0.15, 0.57, -0.2], [0.33, 0.43, 0.15], [0.50, 0.34, -0.25], [0.67, 0.43, 0.25], [0.85, 0.57, -0.1]],
+            compactNodes: [[0.68, 0.24, -0.2], [0.75, 0.21, 0.15], [0.83, 0.19, -0.25], [0.89, 0.21, 0.25], [0.93, 0.24, -0.1]],
+            cameraX: 0, cameraY: 0.08, cameraZ: 11, lookX: 0, lookY: 0,
+            cubeScale: 1.02, connectionCount: 7, lineOpacity: 0.11, glowOpacity: 0.04,
+            particleSpeed: 0.07, particleOpacity: 0.42, floatAmplitude: 0.04,
+            rotationSpeed: 0.065, rotationSpread: 0.1, lightIntensity: 0.42,
+            cubeColors: [0x00f5ff, 0x8b5cf6], connectionColor: 0x00f5ff, particleColor: 0x8b5cf6
+        },
+        {
+            theme: "Closing",
+            nodes: [[0.33, 0.34, -0.15], [0.67, 0.34, 0.2], [0.73, 0.57, -0.2], [0.50, 0.73, 0.25], [0.27, 0.57, -0.1]],
+            compactNodes: [[0.74, 0.18, -0.15], [0.88, 0.18, 0.2], [0.93, 0.23, -0.2], [0.83, 0.27, 0.25], [0.72, 0.23, -0.1]],
+            cameraX: 0, cameraY: 0, cameraZ: 9.8, lookX: 0, lookY: 0,
+            cubeScale: 0.9, connectionCount: 7, lineOpacity: 0.1, glowOpacity: 0.035,
+            particleSpeed: 0.055, particleOpacity: 0.4, floatAmplitude: 0.03,
+            rotationSpeed: 0.055, rotationSpread: 0.12, lightIntensity: 0.36,
+            cubeColors: [0x8b5cf6, 0x00f5ff], connectionColor: 0x8b5cf6, particleColor: 0x00f5ff
+        }
+    ];
+    const currencyRoute = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0]];
+    const currencyColors = [0xc6a56b, 0x00f5ff, 0x8b5cf6];
+    const initialActiveSlide = document.querySelector(".slide.is-active");
+    const activeSlideNumber = initialActiveSlide ? Number(initialActiveSlide.id.replace("slide-", "")) : 1;
+    const initialStateIndex = Number.isInteger(activeSlideNumber)
+        && activeSlideNumber >= 1
+        && activeSlideNumber <= animationStates.length
+        ? activeSlideNumber - 1
+        : 0;
+    const initialState = animationStates[initialStateIndex];
+    let activeStateIndex = initialStateIndex;
+    const startNodes = [[0.04, 0.22, -0.2], [0.5, 0.04, 0.2], [0.96, 0.30, -0.2], [0.88, 0.96, 0.2], [0.06, 0.82, -0.1]];
+    const compactStartNodes = [[0.66, 0.18, -0.2], [0.82, 0.16, 0.2], [0.94, 0.18, -0.2], [0.92, 0.29, 0.2], [0.67, 0.28, -0.1]];
+    let targetDesktopNodes = initialState.nodes.map(node => node.slice());
+    let targetCompactNodes = initialState.compactNodes.map(node => node.slice());
 
+    function createRandomLayout(nodes, compact) {
+        let minX = 1;
+        let maxX = 0;
+        let minY = 1;
+        let maxY = 0;
+        for (let index = 0; index < nodes.length; index++) {
+            minX = Math.min(minX, nodes[index][0]);
+            maxX = Math.max(maxX, nodes[index][0]);
+            minY = Math.min(minY, nodes[index][1]);
+            maxY = Math.max(maxY, nodes[index][1]);
+        }
+        const centerX = (minX + maxX) * 0.5;
+        const centerY = (minY + maxY) * 0.5;
+        const angle = (Math.random() - 0.5) * (compact ? 0.6 : 1.1);
+        const scaleX = 0.9 + Math.random() * 0.2;
+        const scaleY = 0.9 + Math.random() * 0.2;
+        const offsetX = (Math.random() - 0.5) * (compact ? 0.05 : 0.1);
+        const offsetY = (Math.random() - 0.5) * (compact ? 0.03 : 0.08);
+        const jitterX = compact ? 0.012 : 0.045;
+        const jitterY = compact ? 0.01 : 0.035;
+        const cosine = Math.cos(angle);
+        const sine = Math.sin(angle);
+
+        return nodes.map(node => {
+            const x = (node[0] - centerX) * scaleX;
+            const y = (node[1] - centerY) * scaleY;
+            const nextX = centerX + x * cosine - y * sine
+                + offsetX + (Math.random() - 0.5) * jitterX;
+            const nextY = centerY + x * sine + y * cosine
+                + offsetY + (Math.random() - 0.5) * jitterY;
+            return [
+                Math.min(Math.max(nextX, compact ? 0.64 : 0.07), compact ? 0.94 : 0.93),
+                Math.min(Math.max(nextY, compact ? 0.18 : 0.08), compact ? 0.29 : 0.92),
+                node[2] + (Math.random() - 0.5) * (compact ? 0.12 : 0.24)
+            ];
+        });
+    }
+
+    function createCurrentState(state, positions) {
+        return { ...state, nodes: positions.map(position => position.slice()) };
+    }
+
+    function transitionState(current, target, amount) {
+        const targetNodes = compactViewport ? targetCompactNodes : targetDesktopNodes;
+        for (let index = 0; index < stateFields.length; index++) {
+            const field = stateFields[index];
+            current[field] += (target[field] - current[field]) * amount;
+        }
+        for (let nodeIndex = 0; nodeIndex < current.nodes.length; nodeIndex++) {
+            for (let axis = 0; axis < 3; axis++) {
+                current.nodes[nodeIndex][axis] += (targetNodes[nodeIndex][axis] - current.nodes[nodeIndex][axis]) * amount;
+            }
+        }
+    }
+
+    function createCanvas() {
+        const canvas = document.createElement("canvas");
+        canvas.id = canvasId;
+        canvas.setAttribute("aria-hidden", "true");
+        return canvas;
+    }
+
+    function startCanvasFallback() {
+        const canvas = createCanvas();
         const context = canvas.getContext("2d");
         if (!context) {
             console.error("Canvas 2D is unavailable; the animated background cannot start.");
@@ -12,553 +180,836 @@
 
         document.body.prepend(canvas);
 
-        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        const motionScale = reducedMotion ? 0.2 : 1;
-        const vertices = Array.from({ length: 16 }, (_, index) => [
-            index & 1 ? 1 : -1,
-            index & 2 ? 1 : -1,
-            index & 4 ? 1 : -1,
-            index & 8 ? 1 : -1
-        ]);
-        const edges = [];
-
-        for (let vertex = 0; vertex < vertices.length; vertex++) {
-            for (let axis = 0; axis < 4; axis++) {
-                const neighbor = vertex ^ (1 << axis);
-                if (vertex < neighbor) edges.push([vertex, neighbor]);
-            }
-        }
-
-        const particles = Array.from({ length: 360 }, () => ({
-            x: Math.random(),
-            y: Math.random(),
-            size: Math.random() * 1.8 + 1,
-            phase: Math.random() * Math.PI * 2
+        const edges = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0], [0, 2], [1, 3], [2, 4], [0, 3], [1, 4]];
+        const fallbackInitialState = animationStates[activeStateIndex];
+        const currentState = createCurrentState(
+            fallbackInitialState,
+            reducedMotion
+                ? (compactViewport ? fallbackInitialState.compactNodes : fallbackInitialState.nodes)
+                : (compactViewport ? compactStartNodes : startNodes)
+        );
+        let targetState = fallbackInitialState;
+        let targetStateIndex = activeStateIndex;
+        const cubeVertices = [
+            [-1, -1, -1], [1, -1, -1], [-1, 1, -1], [1, 1, -1],
+            [-1, -1, 1], [1, -1, 1], [-1, 1, 1], [1, 1, 1]
+        ];
+        const cubeEdges = [
+            [0, 1], [0, 2], [1, 3], [2, 3], [4, 5], [4, 6],
+            [5, 7], [6, 7], [0, 4], [1, 5], [2, 6], [3, 7]
+        ];
+        const projectedCubes = currentState.nodes.map(() => cubeVertices.map(() => [0, 0]));
+        const particles = Array.from({ length: 18 }, (_, index) => ({
+            edge: index % edges.length,
+            offset: index / 18
         }));
+        const currencyTokens = currencyColors.map((color, index) => ({
+            color: `#${color.toString(16).padStart(6, "0")}`,
+            offset: index / currencyColors.length
+        }));
+        const dustParticles = Array.from({ length: 32 }, () => ({
+            x: 0,
+            y: 0,
+            driftX: 0,
+            driftY: 0,
+            radius: 0,
+            opacity: 0
+        }));
+        const ambientMotes = Array.from({ length: 64 }, (_, index) => {
+            const accent = index % 13 === 0 ? "#8b5cf6" : index % 7 === 0 ? "#00f5ff" : "#c6a56b";
+            return {
+                x: Math.random(),
+                y: Math.random(),
+                speed: 0.008 + Math.random() * 0.012,
+                phase: Math.random() * Math.PI * 2,
+                radius: 1 + Math.random() * 0.6,
+                opacity: accent === "#c6a56b" ? 0.16 + Math.random() * 0.08 : 0.1 + Math.random() * 0.06,
+                color: accent
+            };
+        });
         let width = 0;
         let height = 0;
         let pixelRatio = 1;
-        let currentSlide = 0;
-        let targetSlide = 0;
-        let pointerActivity = 0;
-        const pointer = { x: 0, y: 0 };
-        const pointerTarget = { x: 0, y: 0 };
+        let frameId = 0;
+        let fallbackStopped = false;
+        let dustBurstStartedAt = 0;
+        let dustBurstCount = 0;
 
-        function updatePointer(event) {
-            const interactionScale = reducedMotion ? 0.55 : 1;
-            pointerTarget.x = (event.clientX / window.innerWidth - 0.5) * 2 * interactionScale;
-            pointerTarget.y = (event.clientY / window.innerHeight - 0.5) * 2 * interactionScale;
-            pointerActivity = 1;
+        function startDustBurst(index) {
+            if (reducedMotion) {
+                dustBurstCount = 0;
+                return;
+            }
+
+            const nodes = compactViewport ? targetCompactNodes : targetDesktopNodes;
+            const spread = Math.min(width, height) * 0.018;
+            dustBurstCount = compactViewport ? 16 : dustParticles.length;
+            for (let particleIndex = 0; particleIndex < dustBurstCount; particleIndex++) {
+                const particle = dustParticles[particleIndex];
+                const node = nodes[particleIndex % nodes.length];
+                particle.x = node[0] * width + (Math.random() - 0.5) * spread;
+                particle.y = node[1] * height + (Math.random() - 0.5) * spread;
+                particle.driftX = (Math.random() - 0.5) * spread * 2;
+                particle.driftY = -(0.3 + Math.random()) * spread;
+                particle.radius = compactViewport ? 0.9 + Math.random() * 0.5 : 1.2 + Math.random() * 0.6;
+                particle.opacity = 0.2 + Math.random() * 0.15;
+            }
+            dustBurstStartedAt = performance.now();
         }
 
-        window.addEventListener("presentation:slidechange", event => {
-            const index = event.detail && event.detail.index;
-            if (Number.isInteger(index) && index >= 0) targetSlide = index;
-        });
-        window.addEventListener("pointermove", updatePointer, { passive: true });
-        window.addEventListener("pointerdown", updatePointer, { passive: true });
-
         function resize() {
+            compactViewport = compactQuery.matches;
             width = window.innerWidth;
             height = window.innerHeight;
-            pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+            pixelRatio = Math.min(window.devicePixelRatio || 1, compactViewport ? 1 : 1.25);
             canvas.width = Math.round(width * pixelRatio);
             canvas.height = Math.round(height * pixelRatio);
             canvas.style.width = `${width}px`;
             canvas.style.height = `${height}px`;
             context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+            if (compactViewport) dustBurstCount = Math.min(dustBurstCount, 16);
+            if (reducedMotion && !document.hidden) draw(0);
         }
 
         function draw(timestamp) {
-            const elapsed = timestamp * 0.001 * motionScale;
-            const particleElapsed = timestamp * 0.001 * (reducedMotion ? 0.65 : 1);
-            const compactViewport = width <= 720;
-            const slideEase = reducedMotion ? 0.035 : 0.075;
-            const pointerEase = reducedMotion ? 0.08 : 0.14;
-            currentSlide += (targetSlide - currentSlide) * slideEase;
-            pointer.x += (pointerTarget.x - pointer.x) * pointerEase;
-            pointer.y += (pointerTarget.y - pointer.y) * pointerEase;
-            pointerActivity = Math.max(0, pointerActivity - 0.015);
-            const slideOffsetX = Math.sin(currentSlide * 0.65) * width * 0.02;
-            const slideOffsetY = Math.cos(currentSlide * 0.65) * height * 0.008;
-            const centerX = width * (compactViewport ? 0.58 : 0.72) + slideOffsetX + pointer.x * width * 0.025;
-            const centerY = height * 0.46 + slideOffsetY + pointer.y * height * 0.015;
-            const touchX = (pointer.x * 0.5 + 0.5) * width;
-            const touchY = (pointer.y * 0.5 + 0.5) * height;
-            const touchRadius = Math.min(width * 0.42, compactViewport ? 180 : 260);
-            const sceneScale = Math.min(width, height) * (compactViewport ? 0.15 : 0.21);
-            const xwAngle = elapsed * 0.19 + currentSlide * 0.035 + pointer.x * 0.06;
-            const ywAngle = elapsed * 0.13;
-            const zwAngle = elapsed * 0.09;
-            const xyAngle = elapsed * 0.08 + pointer.y * 0.05;
-            const projected = vertices.map(vertex => {
-                let [x, y, z, w] = vertex;
-                let rotated = x * Math.cos(xwAngle) - w * Math.sin(xwAngle);
-                w = x * Math.sin(xwAngle) + w * Math.cos(xwAngle);
-                x = rotated;
-                rotated = y * Math.cos(ywAngle) - w * Math.sin(ywAngle);
-                w = y * Math.sin(ywAngle) + w * Math.cos(ywAngle);
-                y = rotated;
-                rotated = z * Math.cos(zwAngle) - w * Math.sin(zwAngle);
-                w = z * Math.sin(zwAngle) + w * Math.cos(zwAngle);
-                z = rotated;
-                rotated = x * Math.cos(xyAngle) - y * Math.sin(xyAngle);
-                y = x * Math.sin(xyAngle) + y * Math.cos(xyAngle);
-                x = rotated;
-
-                const perspective = 3.8 / (3.8 - w);
-                const depth = 5 / (5 - z * perspective * 0.25);
-                return {
-                    x: centerX + x * perspective * sceneScale * depth,
-                    y: centerY - y * perspective * sceneScale * depth
-                };
-            });
-
+            if (fallbackStopped) return;
+            transitionState(currentState, targetState, reducedMotion ? 1 : 0.04);
+            const time = reducedMotion ? 0 : timestamp * 0.001;
+            const activeEdgeCount = Math.max(1, Math.round(currentState.connectionCount));
+            const visualState = animationStates[targetStateIndex];
             context.clearRect(0, 0, width, height);
-            context.fillStyle = "#d6b36a";
-            particles.forEach(particle => {
-                context.globalAlpha = 0.32 + (Math.sin(particleElapsed * 1.4 + particle.phase) + 1) * 0.22;
-                let particleX = (particle.x * width + slideOffsetX + pointer.x * width * 0.018
-                    + Math.sin(particleElapsed * 1.05 + particle.phase) * 8 + width) % width;
-                let particleY = (particle.y * height + slideOffsetY + pointer.y * height * 0.012
-                    + Math.cos(particleElapsed * 0.8 + particle.phase) * 10 + height) % height;
-                const dx = particleX - touchX;
-                const dy = particleY - touchY;
-                const distance = Math.sqrt(dx * dx + dy * dy);
+            context.lineWidth = 1;
+            context.shadowBlur = compactViewport ? 3 : 6;
 
-                if (pointerActivity > 0 && distance > 0 && distance < touchRadius) {
-                    const falloff = 1 - distance / touchRadius;
-                    const ripple = 0.65 + Math.sin(particleElapsed * 5 - distance * 0.04) * 0.35;
-                    const force = falloff * pointerActivity * (compactViewport ? 32 : 48) * ripple;
-                    particleX += dx / distance * force;
-                    particleY += dy / distance * force;
-                }
-
+            const ambientCount = compactViewport ? 28 : ambientMotes.length;
+            context.shadowBlur = 0;
+            for (let index = 0; index < ambientCount; index++) {
+                const mote = ambientMotes[index];
+                const moteY = ((mote.y - time * mote.speed) % 1 + 1) % 1;
+                context.globalAlpha = mote.opacity * (0.72 + Math.sin(time * 0.65 + mote.phase) * 0.28);
+                context.fillStyle = mote.color;
                 context.beginPath();
-                context.arc(particleX, particleY, particle.size, 0, Math.PI * 2);
+                context.arc(mote.x * width, moteY * height, mote.radius, 0, Math.PI * 2);
                 context.fill();
-            });
-
+            }
             context.globalAlpha = 1;
-            if (pointerActivity > 0.02) {
+            context.shadowBlur = compactViewport ? 3 : 6;
+
+            for (let index = 0; index < activeEdgeCount; index++) {
+                const start = edges[index][0];
+                const end = edges[index][1];
+                const color = index % 2 ? "139, 92, 246" : "0, 245, 255";
                 context.beginPath();
-                context.arc(touchX, touchY, touchRadius * (1 - pointerActivity * 0.65), 0, Math.PI * 2);
-                context.strokeStyle = `rgba(255, 223, 154, ${pointerActivity * 0.38})`;
-                context.lineWidth = 1.5;
+                context.moveTo(currentState.nodes[start][0] * width, currentState.nodes[start][1] * height);
+                context.lineTo(currentState.nodes[end][0] * width, currentState.nodes[end][1] * height);
+                context.strokeStyle = `rgba(${color}, ${currentState.lineOpacity})`;
+                context.shadowColor = `rgba(${color}, ${currentState.glowOpacity * 8})`;
                 context.stroke();
             }
 
-            context.beginPath();
-            edges.forEach(([start, end]) => {
-                context.moveTo(projected[start].x, projected[start].y);
-                context.lineTo(projected[end].x, projected[end].y);
-            });
-            context.strokeStyle = "rgba(231, 199, 135, 0.68)";
-            context.lineWidth = compactViewport ? 1.2 : 1;
-            context.shadowColor = "rgba(231, 199, 135, 0.55)";
-            context.shadowBlur = 6;
-            context.stroke();
-            context.shadowBlur = 0;
+            for (let index = 0; index < currentState.nodes.length; index++) {
+                const node = currentState.nodes[index];
+                const color = `#${visualState.cubeColors[index % 2].toString(16).padStart(6, "0")}`;
+                const size = Math.min(width, height) * (compactViewport ? 0.025 : 0.032) * currentState.cubeScale;
+                const angle = time * currentState.rotationSpeed * (index % 2 ? -1 : 1) + index * currentState.rotationSpread;
+                const projected = projectedCubes[index];
+                cubeVertices.forEach(([x, y, z], vertexIndex) => {
+                    const rotatedX = x * Math.cos(angle) - z * Math.sin(angle);
+                    const rotatedZ = x * Math.sin(angle) + z * Math.cos(angle);
+                    const tiltY = y * Math.cos(angle * 0.7) - rotatedZ * Math.sin(angle * 0.7);
+                    projected[vertexIndex][0] = node[0] * width + rotatedX * size;
+                    projected[vertexIndex][1] = node[1] * height + tiltY * size
+                        - Math.sin(time * 0.55 + index * 1.7) * currentState.floatAmplitude * Math.min(width, height);
+                });
 
-            context.fillStyle = "#ffdf9a";
-            projected.forEach(point => {
                 context.beginPath();
-                context.arc(point.x, point.y, compactViewport ? 2 : 1.6, 0, Math.PI * 2);
-                context.fill();
-            });
+                cubeEdges.forEach(([start, end]) => {
+                    context.moveTo(projected[start][0], projected[start][1]);
+                    context.lineTo(projected[end][0], projected[end][1]);
+                });
+                context.strokeStyle = color;
+                context.globalAlpha = 0.4;
+                context.shadowColor = color;
+                context.stroke();
+                context.globalAlpha = 1;
+            }
 
+            context.shadowBlur = 0;
+            const activeParticleCount = compactViewport ? 8 : particles.length;
+            for (let particleIndex = 0; particleIndex < activeParticleCount; particleIndex++) {
+                const particle = particles[particleIndex];
+                const edgeIndex = particle.edge % activeEdgeCount;
+                const start = edges[edgeIndex][0];
+                const end = edges[edgeIndex][1];
+                const progress = reducedMotion ? particle.offset : (time * currentState.particleSpeed + particle.offset) % 1;
+                const x = currentState.nodes[start][0]
+                    + (currentState.nodes[end][0] - currentState.nodes[start][0]) * progress;
+                const y = currentState.nodes[start][1]
+                    + (currentState.nodes[end][1] - currentState.nodes[start][1]) * progress;
+                context.beginPath();
+                context.arc(x * width, y * height, compactViewport ? 1 : 1.35, 0, Math.PI * 2);
+                context.fillStyle = `#${visualState.particleColor.toString(16).padStart(6, "0")}`;
+                context.globalAlpha = currentState.particleOpacity;
+                context.fill();
+            }
+            const activeCurrencyCount = compactViewport ? 2 : currencyTokens.length;
+            for (let tokenIndex = 0; tokenIndex < activeCurrencyCount; tokenIndex++) {
+                const token = currencyTokens[tokenIndex];
+                const routePosition = ((time * 0.025 + token.offset) % 1) * currencyRoute.length;
+                const routeIndex = Math.floor(routePosition);
+                const progress = routePosition - routeIndex;
+                const start = currencyRoute[routeIndex][0];
+                const end = currencyRoute[routeIndex][1];
+                const x = currentState.nodes[start][0]
+                    + (currentState.nodes[end][0] - currentState.nodes[start][0]) * progress;
+                const y = currentState.nodes[start][1]
+                    + (currentState.nodes[end][1] - currentState.nodes[start][1]) * progress;
+                const radius = compactViewport ? 3 : 4;
+                context.globalAlpha = 0.52;
+                context.strokeStyle = token.color;
+                context.lineWidth = 1;
+                context.beginPath();
+                context.arc(x * width, y * height, radius, 0, Math.PI * 2);
+                context.stroke();
+                context.globalAlpha = 0.24;
+                context.beginPath();
+                context.arc(x * width, y * height, radius * 0.42, 0, Math.PI * 2);
+                context.fillStyle = token.color;
+                context.fill();
+            }
+            if (dustBurstCount > 0) {
+                const progress = Math.min(Math.max((timestamp - dustBurstStartedAt) / 1300, 0), 1);
+                const fade = (1 - progress) * (1 - progress);
+                context.shadowBlur = compactViewport ? 1 : 2;
+                context.fillStyle = "#c6a56b";
+                for (let particleIndex = 0; particleIndex < dustBurstCount; particleIndex++) {
+                    const particle = dustParticles[particleIndex];
+                    context.globalAlpha = particle.opacity * fade;
+                    context.beginPath();
+                    context.arc(
+                        particle.x + particle.driftX * progress,
+                        particle.y + particle.driftY * progress,
+                        particle.radius,
+                        0,
+                        Math.PI * 2
+                    );
+                    context.fill();
+                }
+                if (progress >= 1) dustBurstCount = 0;
+            }
             context.globalAlpha = 1;
-            window.requestAnimationFrame(draw);
+
+            if (!reducedMotion && !document.hidden) {
+                frameId = window.requestAnimationFrame(draw);
+            }
         }
 
-        window.addEventListener("resize", resize);
+        function stop() {
+            fallbackStopped = true;
+            window.cancelAnimationFrame(frameId);
+            window.removeEventListener("resize", resize);
+            window.removeEventListener("presentation:slidechange", handleSlideChange);
+            document.removeEventListener("visibilitychange", handleVisibility);
+            if (reducedMotionQuery.removeEventListener) {
+                reducedMotionQuery.removeEventListener("change", handleMotionChange);
+            } else if (reducedMotionQuery.removeListener) {
+                reducedMotionQuery.removeListener(handleMotionChange);
+            }
+            canvas.remove();
+        }
+
+        function handleVisibility() {
+            if (document.hidden) {
+                window.cancelAnimationFrame(frameId);
+            } else if (!reducedMotion) {
+                frameId = window.requestAnimationFrame(draw);
+            } else {
+                draw(0);
+            }
+        }
+
+        function handleSlideChange(event) {
+            const index = event.detail && event.detail.index;
+            if (!Number.isInteger(index) || !animationStates[index]) return;
+            const changed = index !== activeStateIndex;
+            activeStateIndex = index;
+            targetState = animationStates[index];
+            targetStateIndex = index;
+            if (changed) {
+                targetDesktopNodes = createRandomLayout(targetState.nodes, false);
+                targetCompactNodes = createRandomLayout(targetState.compactNodes, true);
+                startDustBurst(index);
+            }
+            if (reducedMotion && !document.hidden) draw(0);
+        }
+
+        function handleMotionChange(event) {
+            reducedMotion = event.matches;
+            window.cancelAnimationFrame(frameId);
+            if (reducedMotion) dustBurstCount = 0;
+            if (reducedMotion && !document.hidden) draw(0);
+            else if (!document.hidden) frameId = window.requestAnimationFrame(draw);
+        }
+
+        window.addEventListener("presentation:slidechange", handleSlideChange);
+        window.addEventListener("resize", resize, { passive: true });
+        document.addEventListener("visibilitychange", handleVisibility);
+        if (reducedMotionQuery.addEventListener) {
+            reducedMotionQuery.addEventListener("change", handleMotionChange);
+        } else if (reducedMotionQuery.addListener) {
+            reducedMotionQuery.addListener(handleMotionChange);
+        }
         resize();
-        window.requestAnimationFrame(draw);
+        if (!reducedMotion && !document.hidden) frameId = window.requestAnimationFrame(draw);
+
+        return stop;
     }
 
     if (!window.THREE) {
-        console.warn("Three.js did not load; using the Canvas 2D background.");
+        console.warn("Three.js did not load; using the lightweight Canvas 2D background.");
         startCanvasFallback();
         return;
     }
 
     const THREE = window.THREE;
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let compactViewport = window.innerWidth <= 720;
-
-    const canvas = document.createElement("canvas");
-    canvas.id = "hz-3d-bg";
-
+    const canvas = createCanvas();
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x080808, 0.035);
-
-    const camera = new THREE.PerspectiveCamera(
-        55,
-        window.innerWidth / window.innerHeight,
-        0.1,
-        100
-    );
-
-    camera.position.z = 9;
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.z = 9.5;
+    const referenceCameraZ = 9.5;
+    const referenceVisibleHeight = 2 * referenceCameraZ * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
 
     let renderer;
     try {
         renderer = new THREE.WebGLRenderer({
             canvas,
             alpha: true,
-            antialias: true
+            antialias: !compactViewport,
+            powerPreference: "low-power"
         });
     } catch (error) {
-        console.warn("WebGL could not start; using the Canvas 2D background.", error);
+        console.warn("WebGL could not start; using the lightweight Canvas 2D background.", error);
         startCanvasFallback();
         return;
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.7));
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setClearColor(0x000000, 0);
     document.body.prepend(canvas);
-    let webglAvailable = true;
-    canvas.addEventListener("webglcontextlost", event => {
-        event.preventDefault();
-        webglAvailable = false;
-        console.warn("WebGL context was lost; using the Canvas 2D background.");
-        renderer.dispose();
-        canvas.remove();
-        startCanvasFallback();
-    }, { once: true });
+    renderer.setClearColor(0x000000, 0);
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.NoToneMapping;
 
-    // Lighting
-    scene.add(new THREE.AmbientLight(0xffffff, 1.2));
-
-    const goldLight = new THREE.PointLight(0xd6b36a, 3, 30);
-    goldLight.position.set(3, 3, 5);
-    scene.add(goldLight);
-
-    // Main geometric object
-    const geometry = new THREE.IcosahedronGeometry(2.1, 1);
-
-    const material = new THREE.MeshStandardMaterial({
-        color: 0xb99a5b,
-        metalness: 0.85,
-        roughness: 0.25,
-        wireframe: true,
-        transparent: true,
-        opacity: 0.35
-    });
-
-    const mainObject = new THREE.Mesh(geometry, material);
-    mainObject.position.set(3.3, 0, -1);
-    scene.add(mainObject);
-
-    // Secondary ring
-    const ringGeometry = new THREE.TorusGeometry(2.8, 0.008, 8, 180);
-
-    const ringMaterial = new THREE.MeshBasicMaterial({
-        color: 0xd6b36a,
-        transparent: true,
-        opacity: 0.55
-    });
-
-    const ring = new THREE.Mesh(ringGeometry, ringMaterial);
-    ring.position.set(3.3, 0, -1);
-    ring.rotation.x = 1.1;
-    scene.add(ring);
-
-    // Particle field
-    const particleCount = 450;
-    const positions = new Float32Array(particleCount * 3);
-    const basePositions = new Float32Array(particleCount * 3);
-
-    for (let i = 0; i < particleCount; i++) {
-        positions[i * 3] = basePositions[i * 3] = (Math.random() - 0.5) * 24;
-        positions[i * 3 + 1] = basePositions[i * 3 + 1] = (Math.random() - 0.5) * 16;
-        positions[i * 3 + 2] = basePositions[i * 3 + 2] = (Math.random() - 0.5) * 12;
-    }
-
-    const particleGeometry = new THREE.BufferGeometry();
-    const particlePositionAttribute = new THREE.BufferAttribute(positions, 3);
-    particlePositionAttribute.setUsage(THREE.DynamicDrawUsage);
-    particleGeometry.setAttribute("position", particlePositionAttribute);
-
-    const particleMaterial = new THREE.PointsMaterial({
-        color: 0xd6b36a,
-        size: 0.035,
-        transparent: true,
-        opacity: 0.7
-    });
-
-    const particles = new THREE.Points(
-        particleGeometry,
-        particleMaterial
+    const edges = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0], [0, 2], [1, 3], [2, 4], [0, 3], [1, 4]];
+    const currentState = createCurrentState(
+        initialState,
+        reducedMotion
+            ? (compactViewport ? initialState.compactNodes : initialState.nodes)
+            : (compactViewport ? compactStartNodes : startNodes)
     );
-
-    scene.add(particles);
-
-    const hypercubeVertices = Array.from({ length: 16 }, (_, index) => [
-        index & 1 ? 1 : -1,
-        index & 2 ? 1 : -1,
-        index & 4 ? 1 : -1,
-        index & 8 ? 1 : -1
-    ]);
-    const hypercubeEdges = [];
-
-    for (let vertex = 0; vertex < hypercubeVertices.length; vertex++) {
-        for (let axis = 0; axis < 4; axis++) {
-            const neighbor = vertex ^ (1 << axis);
-            if (vertex < neighbor) hypercubeEdges.push([vertex, neighbor]);
-        }
-    }
-
-    const projectedVertices = new Float32Array(hypercubeVertices.length * 3);
-    const hypercubePositions = new Float32Array(hypercubeEdges.length * 6);
-    const hypercubeGeometry = new THREE.BufferGeometry();
-    const hypercubePositionAttribute = new THREE.BufferAttribute(hypercubePositions, 3);
-    hypercubePositionAttribute.setUsage(THREE.DynamicDrawUsage);
-    hypercubeGeometry.setAttribute("position", hypercubePositionAttribute);
-
-    const hypercubeMaterial = new THREE.LineBasicMaterial({
-        color: 0xe7c787,
-        transparent: true,
-        opacity: 0.3,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        toneMapped: false
-    });
-    const hypercube = new THREE.LineSegments(hypercubeGeometry, hypercubeMaterial);
-    hypercube.position.copy(mainObject.position);
-    hypercube.frustumCulled = false;
-    scene.add(hypercube);
-
-    const vertexGeometry = new THREE.BufferGeometry();
-    const vertexPositionAttribute = new THREE.BufferAttribute(projectedVertices, 3);
-    vertexPositionAttribute.setUsage(THREE.DynamicDrawUsage);
-    vertexGeometry.setAttribute("position", vertexPositionAttribute);
-
-    const hypercubeVerticesGlow = new THREE.Points(
-        vertexGeometry,
-        new THREE.PointsMaterial({
-            color: 0xffdf9a,
-            size: 0.065,
+    let targetState = initialState;
+    let targetStateIndex = initialStateIndex;
+    const statePalettes = animationStates.map(state => ({
+        cubeColors: state.cubeColors.map(color => new THREE.Color(color)),
+        connectionColor: new THREE.Color(state.connectionColor),
+        particleColor: new THREE.Color(state.particleColor)
+    }));
+    const cubeGeometry = new THREE.BoxGeometry(1, 1, 1);
+    const cubeMaterials = [
+        new THREE.MeshStandardMaterial({
+            color: 0x00f5ff,
+            emissive: 0x00f5ff,
+            emissiveIntensity: 0.18,
+            metalness: 0.35,
+            roughness: 0.48,
+            wireframe: true,
             transparent: true,
-            opacity: 0.72,
+            opacity: 0.4
+        }),
+        new THREE.MeshStandardMaterial({
+            color: 0x8b5cf6,
+            emissive: 0x8b5cf6,
+            emissiveIntensity: 0.18,
+            metalness: 0.35,
+            roughness: 0.48,
+            wireframe: true,
+            transparent: true,
+            opacity: 0.4
+        })
+    ];
+    const cubeObjects = animationStates[0].nodes.map((_, index) => {
+        const cube = new THREE.Mesh(cubeGeometry, cubeMaterials[index % cubeMaterials.length]);
+        scene.add(cube);
+        return cube;
+    });
+    const currencyCoinGeometry = new THREE.CylinderGeometry(0.11, 0.11, 0.022, 32);
+    currencyCoinGeometry.rotateX(Math.PI / 2);
+    const currencyRimGeometry = new THREE.TorusGeometry(0.092, 0.005, 5, 28);
+    const currencyInnerRingGeometry = new THREE.TorusGeometry(0.057, 0.0025, 4, 24);
+    const currencyMaterials = currencyColors.map(color => new THREE.MeshStandardMaterial({
+        color,
+        emissive: color,
+        emissiveIntensity: 0.06,
+        metalness: 0.7,
+        roughness: 0.32
+    }));
+    const currencyCoins = currencyColors.map((_, index) => {
+        const coin = new THREE.Group();
+        const body = new THREE.Mesh(currencyCoinGeometry, currencyMaterials[index]);
+        const rim = new THREE.Mesh(currencyRimGeometry, currencyMaterials[index]);
+        const innerRing = new THREE.Mesh(currencyInnerRingGeometry, currencyMaterials[index]);
+        rim.position.z = 0.013;
+        innerRing.position.z = 0.014;
+        coin.add(body, rim, innerRing);
+        scene.add(coin);
+        return coin;
+    });
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.18);
+    const cyanLight = new THREE.PointLight(0x00f5ff, 0.4, 18);
+    const purpleLight = new THREE.PointLight(0x8b5cf6, 0.36, 18);
+    scene.add(ambientLight, cyanLight, purpleLight);
+
+    const connectionPositions = new Float32Array(edges.length * 2 * 3);
+    const connectionGeometry = new THREE.BufferGeometry();
+    const connectionPositionAttribute = new THREE.BufferAttribute(connectionPositions, 3);
+    connectionPositionAttribute.setUsage(THREE.DynamicDrawUsage);
+    connectionGeometry.setAttribute("position", connectionPositionAttribute);
+    const connectionGlow = new THREE.LineSegments(
+        connectionGeometry,
+        new THREE.LineBasicMaterial({
+            color: initialState.connectionColor,
+            transparent: true,
+            opacity: initialState.glowOpacity,
             blending: THREE.AdditiveBlending,
             depthWrite: false,
             toneMapped: false
         })
     );
-    hypercubeVerticesGlow.position.copy(mainObject.position);
-    hypercubeVerticesGlow.frustumCulled = false;
-    scene.add(hypercubeVerticesGlow);
+    const connections = new THREE.LineSegments(
+        connectionGeometry,
+        new THREE.LineBasicMaterial({
+            color: initialState.connectionColor,
+            transparent: true,
+            opacity: initialState.lineOpacity,
+            depthWrite: false,
+            toneMapped: false
+        })
+    );
+    scene.add(connectionGlow, connections);
 
-    function updateResponsiveLayout() {
-        compactViewport = window.innerWidth <= 720;
-        const sceneScale = compactViewport ? 0.8 : 1;
-        const touchViewport = window.matchMedia("(pointer: coarse)").matches;
-        const showOuterGeometry = !compactViewport && !touchViewport;
-        mainObject.visible = showOuterGeometry;
-        ring.visible = showOuterGeometry;
-        mainObject.scale.setScalar(sceneScale);
-        ring.scale.setScalar(sceneScale);
-        hypercube.scale.setScalar(sceneScale);
-        hypercubeVerticesGlow.scale.setScalar(sceneScale);
-        particleMaterial.size = compactViewport ? 0.11 : 0.035;
-        particleMaterial.opacity = compactViewport ? 0.9 : 0.7;
-        hypercubeMaterial.opacity = compactViewport ? 0.72 : 0.3;
-        hypercubeVerticesGlow.material.size = compactViewport ? 0.12 : 0.065;
+    const particleCount = 22;
+    const particlePositions = new Float32Array(particleCount * 3);
+    const particleGeometry = new THREE.BufferGeometry();
+    const particlePositionAttribute = new THREE.BufferAttribute(particlePositions, 3);
+    particlePositionAttribute.setUsage(THREE.DynamicDrawUsage);
+    particleGeometry.setAttribute("position", particlePositionAttribute);
+    const transactionParticles = new THREE.Points(
+        particleGeometry,
+        new THREE.PointsMaterial({
+            color: initialState.particleColor,
+            size: 0.055,
+            transparent: true,
+            opacity: initialState.particleOpacity,
+            depthWrite: false,
+            toneMapped: false
+        })
+    );
+    scene.add(transactionParticles);
+
+    const ambientParticleCount = 72;
+    const ambientMobileParticleCount = 30;
+    const ambientSeeds = new Float32Array(ambientParticleCount * 5);
+    const ambientPositions = new Float32Array(ambientParticleCount * 3);
+    const ambientColorBases = new Float32Array(ambientParticleCount * 3);
+    const ambientColors = new Float32Array(ambientParticleCount * 3);
+    for (let index = 0; index < ambientParticleCount; index++) {
+        const seedOffset = index * 5;
+        const colorOffset = index * 3;
+        ambientSeeds[seedOffset] = Math.random();
+        ambientSeeds[seedOffset + 1] = Math.random();
+        ambientSeeds[seedOffset + 2] = (Math.random() - 0.5) * 0.8;
+        ambientSeeds[seedOffset + 3] = 0.008 + Math.random() * 0.012;
+        ambientSeeds[seedOffset + 4] = Math.random() * Math.PI * 2;
+        if (index % 17 === 0) {
+            ambientColorBases[colorOffset] = 0.68;
+            ambientColorBases[colorOffset + 1] = 0.52;
+            ambientColorBases[colorOffset + 2] = 0.9;
+        } else if (index % 7 === 0) {
+            ambientColorBases[colorOffset] = 0.4;
+            ambientColorBases[colorOffset + 1] = 0.85;
+            ambientColorBases[colorOffset + 2] = 0.9;
+        } else {
+            ambientColorBases[colorOffset] = 0.95;
+            ambientColorBases[colorOffset + 1] = 0.82;
+            ambientColorBases[colorOffset + 2] = 0.62;
+        }
+    }
+    const ambientDustGeometry = new THREE.BufferGeometry();
+    const ambientPositionAttribute = new THREE.BufferAttribute(ambientPositions, 3);
+    const ambientColorAttribute = new THREE.BufferAttribute(ambientColors, 3);
+    ambientPositionAttribute.setUsage(THREE.DynamicDrawUsage);
+    ambientColorAttribute.setUsage(THREE.DynamicDrawUsage);
+    ambientDustGeometry.setAttribute("position", ambientPositionAttribute);
+    ambientDustGeometry.setAttribute("color", ambientColorAttribute);
+    ambientDustGeometry.setDrawRange(0, compactViewport ? ambientMobileParticleCount : ambientParticleCount);
+    const ambientDustPoints = new THREE.Points(
+        ambientDustGeometry,
+        new THREE.PointsMaterial({
+            color: 0xffffff,
+            size: compactViewport ? 0.06 : 0.07,
+            transparent: true,
+            opacity: 0.26,
+            vertexColors: true,
+            depthWrite: false,
+            toneMapped: false
+        })
+    );
+    scene.add(ambientDustPoints);
+
+    const dustParticleCount = 36;
+    const dustMobileParticleCount = 18;
+    const dustPositions = new Float32Array(dustParticleCount * 3);
+    const dustOrigins = new Float32Array(dustParticleCount * 3);
+    const dustDrift = new Float32Array(dustParticleCount * 3);
+    const dustGeometry = new THREE.BufferGeometry();
+    const dustPositionAttribute = new THREE.BufferAttribute(dustPositions, 3);
+    dustPositionAttribute.setUsage(THREE.DynamicDrawUsage);
+    dustGeometry.setAttribute("position", dustPositionAttribute);
+    dustGeometry.setDrawRange(0, 0);
+    const dustParticles = new THREE.Points(
+        dustGeometry,
+        new THREE.PointsMaterial({
+            color: 0xc6a56b,
+            size: compactViewport ? 0.045 : 0.055,
+            transparent: true,
+            opacity: 0,
+            depthWrite: false,
+            toneMapped: false
+        })
+    );
+    scene.add(dustParticles);
+
+    let frameId = 0;
+    let rendererStopped = false;
+    let fallbackStop = null;
+    let dustBurstStartedAt = 0;
+    let dustActiveCount = 0;
+    const pointer = { x: 0, y: 0 };
+    const pointerTarget = { x: 0, y: 0 };
+
+    function stopDustBurst() {
+        dustActiveCount = 0;
+        dustParticles.material.opacity = 0;
+        dustGeometry.setDrawRange(0, 0);
     }
 
-    updateResponsiveLayout();
-
-    // Mouse interaction
-    const mouse = { x: 0, y: 0 };
-    const target = { x: 0, y: 0 };
-    let pointerActivity = 0;
-    const motionScale = reducedMotion ? 0.2 : 1;
-    const slidePoses = [
-        { objectX: 3.3, objectY: 0, objectZ: -1, cameraX: 0, cameraY: 0, cameraZ: 9, lookX: 0, lookY: 0, rotation: 0, particleRotation: 0 },
-        { objectX: -2.9, objectY: -0.3, objectZ: -1.5, cameraX: -0.18, cameraY: -0.08, cameraZ: 8.7, lookX: -0.1, lookY: -0.05, rotation: 0.35, particleRotation: 0.35 },
-        { objectX: 3.1, objectY: 0.45, objectZ: -1.3, cameraX: 0.2, cameraY: 0.12, cameraZ: 9.3, lookX: 0.1, lookY: 0.05, rotation: -0.25, particleRotation: -0.25 },
-        { objectX: -3.2, objectY: 0.15, objectZ: -0.8, cameraX: -0.22, cameraY: 0.08, cameraZ: 8.65, lookX: -0.12, lookY: 0.04, rotation: 0.55, particleRotation: 0.45 },
-        { objectX: 3.5, objectY: -0.4, objectZ: -1.5, cameraX: 0.25, cameraY: -0.1, cameraZ: 9.2, lookX: 0.14, lookY: -0.04, rotation: -0.45, particleRotation: -0.35 },
-        { objectX: -2.8, objectY: -0.25, objectZ: -1.2, cameraX: -0.16, cameraY: -0.06, cameraZ: 8.8, lookX: -0.08, lookY: -0.03, rotation: 0.2, particleRotation: 0.25 },
-        { objectX: 3.2, objectY: 0.35, objectZ: -0.9, cameraX: 0.18, cameraY: 0.1, cameraZ: 9.25, lookX: 0.1, lookY: 0.05, rotation: -0.35, particleRotation: -0.3 },
-        { objectX: -3.15, objectY: 0.35, objectZ: -1.5, cameraX: -0.2, cameraY: 0.1, cameraZ: 8.6, lookX: -0.12, lookY: 0.05, rotation: 0.45, particleRotation: 0.4 },
-        { objectX: 3.25, objectY: -0.1, objectZ: -1, cameraX: 0, cameraY: 0, cameraZ: 9, lookX: 0, lookY: 0, rotation: 0, particleRotation: 0 }
-    ];
-    const currentPose = { ...slidePoses[0] };
-    let targetPose = slidePoses[0];
-
-    window.addEventListener("presentation:slidechange", event => {
-        const index = event.detail && event.detail.index;
-        if (Number.isInteger(index) && slidePoses[index]) {
-            targetPose = slidePoses[index];
+    function startDustBurst(index) {
+        if (reducedMotion) {
+            stopDustBurst();
+            return;
         }
-    });
+
+        const nodes = compactViewport ? targetCompactNodes : targetDesktopNodes;
+        const visibleWidth = referenceVisibleHeight * camera.aspect;
+        const spread = compactViewport ? 0.2 : 0.36;
+        dustActiveCount = compactViewport ? dustMobileParticleCount : dustParticleCount;
+        for (let particleIndex = 0; particleIndex < dustActiveCount; particleIndex++) {
+            const node = nodes[particleIndex % nodes.length];
+            const offset = particleIndex * 3;
+            dustOrigins[offset] = (node[0] - 0.5) * visibleWidth + (Math.random() - 0.5) * spread;
+            dustOrigins[offset + 1] = (0.5 - node[1]) * referenceVisibleHeight
+                + (Math.random() - 0.5) * spread;
+            dustOrigins[offset + 2] = node[2] + (Math.random() - 0.5) * spread;
+            dustDrift[offset] = (Math.random() - 0.5) * spread;
+            dustDrift[offset + 1] = 0.1 + Math.random() * spread;
+            dustDrift[offset + 2] = (Math.random() - 0.5) * spread * 0.35;
+            dustPositions[offset] = dustOrigins[offset];
+            dustPositions[offset + 1] = dustOrigins[offset + 1];
+            dustPositions[offset + 2] = dustOrigins[offset + 2];
+        }
+        dustBurstStartedAt = performance.now();
+        dustParticles.material.opacity = compactViewport ? 0.25 : 0.29;
+        dustGeometry.setDrawRange(0, dustActiveCount);
+        dustPositionAttribute.needsUpdate = true;
+    }
+
+    function resize() {
+        compactViewport = compactQuery.matches;
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+        const pixelRatio = Math.min(window.devicePixelRatio || 1, compactViewport ? 1 : 1.35);
+        camera.aspect = width / height;
+        camera.updateProjectionMatrix();
+        renderer.setPixelRatio(pixelRatio);
+        renderer.setSize(width, height);
+
+        particleGeometry.setDrawRange(0, compactViewport ? 10 : particleCount);
+        transactionParticles.material.size = compactViewport ? 0.045 : 0.055;
+        ambientDustGeometry.setDrawRange(
+            0,
+            compactViewport ? ambientMobileParticleCount : ambientParticleCount
+        );
+        ambientDustPoints.material.size = compactViewport ? 0.06 : 0.07;
+        dustParticles.material.size = compactViewport ? 0.045 : 0.055;
+        if (dustActiveCount > 0) {
+            dustActiveCount = Math.min(dustActiveCount, compactViewport ? dustMobileParticleCount : dustParticleCount);
+            dustGeometry.setDrawRange(0, dustActiveCount);
+        }
+        if (reducedMotion && !document.hidden) render(0);
+    }
 
     function updatePointer(event) {
-        const interactionScale = reducedMotion ? 0.55 : 1;
-        target.x = (event.clientX / window.innerWidth - 0.5) * 2 * interactionScale;
-        target.y = (event.clientY / window.innerHeight - 0.5) * 2 * interactionScale;
-        pointerActivity = 1;
+        if (reducedMotion) return;
+        pointerTarget.x = (event.clientX / window.innerWidth - 0.5) * 2;
+        pointerTarget.y = (event.clientY / window.innerHeight - 0.5) * 2;
     }
 
-    window.addEventListener("pointermove", updatePointer, { passive: true });
-    window.addEventListener("pointerdown", updatePointer, { passive: true });
+    function render(timestamp) {
+        if (rendererStopped || !renderer) return;
+        const elapsed = reducedMotion ? 0 : timestamp * 0.001;
+        const stateEase = reducedMotion ? 1 : 0.065;
+        transitionState(currentState, targetState, stateEase);
+        pointer.x += (pointerTarget.x - pointer.x) * 0.045;
+        pointer.y += (pointerTarget.y - pointer.y) * 0.045;
+        camera.position.x = currentState.cameraX + pointer.x * 0.13;
+        camera.position.y = currentState.cameraY - pointer.y * 0.1;
+        camera.position.z += (currentState.cameraZ - camera.position.z) * stateEase;
+        camera.lookAt(currentState.lookX + pointer.x * 0.1, currentState.lookY - pointer.y * 0.08, 0);
 
-    // Animation
-    const clock = new THREE.Clock();
-
-    function updateHypercube(elapsed) {
-        const xwAngle = elapsed * 0.19 * motionScale;
-        const ywAngle = elapsed * 0.13 * motionScale;
-        const zwAngle = elapsed * 0.09 * motionScale;
-        const xyAngle = elapsed * 0.08 * motionScale + mouse.x * 0.12;
-        const xwCos = Math.cos(xwAngle);
-        const xwSin = Math.sin(xwAngle);
-        const ywCos = Math.cos(ywAngle);
-        const ywSin = Math.sin(ywAngle);
-        const zwCos = Math.cos(zwAngle);
-        const zwSin = Math.sin(zwAngle);
-        const xyCos = Math.cos(xyAngle);
-        const xySin = Math.sin(xyAngle);
-
-        hypercubeVertices.forEach((vertex, index) => {
-            let x = vertex[0];
-            let y = vertex[1];
-            let z = vertex[2];
-            let w = vertex[3];
-            let rotated = x * xwCos - w * xwSin;
-            w = x * xwSin + w * xwCos;
-            x = rotated;
-
-            rotated = y * ywCos - w * ywSin;
-            w = y * ywSin + w * ywCos;
-            y = rotated;
-
-            rotated = z * zwCos - w * zwSin;
-            w = z * zwSin + w * zwCos;
-            z = rotated;
-
-            rotated = x * xyCos - y * xySin;
-            y = x * xySin + y * xyCos;
-            x = rotated;
-
-            const perspective = 3.8 / (3.8 - w);
-            projectedVertices[index * 3] = x * perspective * 1.25;
-            projectedVertices[index * 3 + 1] = y * perspective * 1.25;
-            projectedVertices[index * 3 + 2] = z * perspective * 1.25;
-        });
-
-        hypercubeEdges.forEach((edge, index) => {
-            const start = edge[0] * 3;
-            const end = edge[1] * 3;
-            const offset = index * 6;
-            hypercubePositions[offset] = projectedVertices[start];
-            hypercubePositions[offset + 1] = projectedVertices[start + 1];
-            hypercubePositions[offset + 2] = projectedVertices[start + 2];
-            hypercubePositions[offset + 3] = projectedVertices[end];
-            hypercubePositions[offset + 4] = projectedVertices[end + 1];
-            hypercubePositions[offset + 5] = projectedVertices[end + 2];
-        });
-
-        hypercubePositionAttribute.needsUpdate = true;
-        vertexPositionAttribute.needsUpdate = true;
-    }
-
-    function updateInteractiveParticles(elapsed) {
-        pointerActivity = Math.max(0, pointerActivity - 0.015);
-        const halfHeight = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) * camera.position.z;
-        const cursorX = camera.position.x + mouse.x * halfHeight * camera.aspect;
-        const cursorY = camera.position.y - mouse.y * halfHeight;
-        const radius = compactViewport ? 2.4 : 3.8;
-        const radiusSquared = radius * radius;
-        const strength = pointerActivity * (compactViewport ? 1.8 : 2.2);
-
-        for (let i = 0; i < particleCount; i++) {
-            const offset = i * 3;
-            const baseX = basePositions[offset];
-            const baseY = basePositions[offset + 1];
-            const baseZ = basePositions[offset + 2];
-            const dx = baseX - cursorX;
-            const dy = baseY - cursorY;
-            const distanceSquared = dx * dx + dy * dy;
-
-            if (distanceSquared < radiusSquared && pointerActivity > 0) {
-                const distance = Math.max(Math.sqrt(distanceSquared), 0.001);
-                const falloff = 1 - distance / radius;
-                const ripple = 0.65 + Math.sin(elapsed * 5 - distance * 2.2) * 0.35;
-                const displacement = falloff * strength * ripple;
-                positions[offset] = baseX + dx / distance * displacement;
-                positions[offset + 1] = baseY + dy / distance * displacement;
-                positions[offset + 2] = baseZ + Math.sin(elapsed * 4 - distance * 2) * falloff * strength * 0.4;
-            } else {
-                positions[offset] = baseX;
-                positions[offset + 1] = baseY;
-                positions[offset + 2] = baseZ;
-            }
+        const visibleWidth = referenceVisibleHeight * camera.aspect;
+        const cubeSize = Math.min(referenceVisibleHeight * (compactViewport ? 0.055 : 0.068), 0.82)
+            * currentState.cubeScale;
+        for (let index = 0; index < cubeObjects.length; index++) {
+            const cube = cubeObjects[index];
+            const layout = currentState.nodes[index];
+            cube.position.set(
+                (layout[0] - 0.5) * visibleWidth,
+                (0.5 - layout[1]) * referenceVisibleHeight
+                    + Math.sin(elapsed * 0.55 + index * 1.7) * currentState.floatAmplitude,
+                layout[2]
+            );
+            cube.scale.setScalar(cubeSize);
+            cube.rotation.x = elapsed * currentState.rotationSpeed + index * currentState.rotationSpread;
+            cube.rotation.y = elapsed * currentState.rotationSpeed * 1.25
+                + index * currentState.rotationSpread * 1.6 + pointer.x * 0.025;
         }
 
+        for (let index = 0; index < edges.length; index++) {
+            const from = cubeObjects[edges[index][0]].position;
+            const to = cubeObjects[edges[index][1]].position;
+            const offset = index * 6;
+            connectionPositions[offset] = from.x;
+            connectionPositions[offset + 1] = from.y;
+            connectionPositions[offset + 2] = from.z;
+            connectionPositions[offset + 3] = to.x;
+            connectionPositions[offset + 4] = to.y;
+            connectionPositions[offset + 5] = to.z;
+        }
+        connectionPositionAttribute.needsUpdate = true;
+
+        const activeEdgeCount = Math.max(1, Math.round(currentState.connectionCount));
+        connectionGeometry.setDrawRange(0, activeEdgeCount * 2);
+        const activeParticles = compactViewport ? 10 : particleCount;
+        for (let index = 0; index < activeParticles; index++) {
+            const edgeIndex = index % activeEdgeCount;
+            const start = edges[edgeIndex][0];
+            const end = edges[edgeIndex][1];
+            const progress = reducedMotion
+                ? index / activeParticles
+                : (elapsed * currentState.particleSpeed + index / activeParticles) % 1;
+            const from = cubeObjects[start].position;
+            const to = cubeObjects[end].position;
+            const offset = index * 3;
+            particlePositions[offset] = from.x + (to.x - from.x) * progress;
+            particlePositions[offset + 1] = from.y + (to.y - from.y) * progress;
+            particlePositions[offset + 2] = from.z + (to.z - from.z) * progress;
+        }
         particlePositionAttribute.needsUpdate = true;
-    }
 
-    function animate() {
-        if (!webglAvailable) return;
-        requestAnimationFrame(animate);
+        const visibleCurrencyCount = compactViewport ? 2 : currencyCoins.length;
+        for (let index = 0; index < currencyCoins.length; index++) {
+            const coin = currencyCoins[index];
+            coin.visible = index < visibleCurrencyCount;
+            if (!coin.visible) continue;
 
-        const horizontalScale = compactViewport ? 0.1 : 1;
-        const cameraDistanceScale = compactViewport ? 1.25 : 1;
-        const elapsed = clock.getElapsedTime();
-        const poseEase = reducedMotion ? 0.025 : 0.055;
+            const routePosition = ((elapsed * 0.025 + index / currencyCoins.length) % 1)
+                * currencyRoute.length;
+            const routeIndex = Math.floor(routePosition);
+            const progress = routePosition - routeIndex;
+            const from = cubeObjects[currencyRoute[routeIndex][0]].position;
+            const to = cubeObjects[currencyRoute[routeIndex][1]].position;
+            coin.position.set(
+                from.x + (to.x - from.x) * progress,
+                from.y + (to.y - from.y) * progress
+                    + Math.sin(elapsed * 0.7 + index * 2) * 0.035,
+                from.z + (to.z - from.z) * progress + 0.22
+            );
+            coin.rotation.set(
+                Math.sin(elapsed * 0.38 + index) * 0.12,
+                Math.sin(elapsed * 0.55 + index * 1.7) * 0.42,
+                elapsed * 0.28 + index * 1.8
+            );
+            coin.scale.setScalar(compactViewport ? 0.76 : 1);
+        }
 
-        const pointerEase = reducedMotion ? 0.12 : 0.18;
-        mouse.x += (target.x - mouse.x) * pointerEase;
-        mouse.y += (target.y - mouse.y) * pointerEase;
+        const activeAmbientCount = compactViewport ? ambientMobileParticleCount : ambientParticleCount;
+        for (let index = 0; index < activeAmbientCount; index++) {
+            const seedOffset = index * 5;
+            const positionOffset = index * 3;
+            const x = ambientSeeds[seedOffset];
+            const phase = ambientSeeds[seedOffset + 4];
+            const normalizedY = ((ambientSeeds[seedOffset + 1] - elapsed * ambientSeeds[seedOffset + 3]) % 1 + 1) % 1;
+            const shimmer = 0.78 + Math.sin(elapsed * 0.7 + phase) * 0.22;
+            ambientPositions[positionOffset] = (
+                x + Math.sin(elapsed * 0.2 + phase) * 0.006 - 0.5
+            ) * visibleWidth;
+            ambientPositions[positionOffset + 1] = (0.5 - normalizedY) * referenceVisibleHeight;
+            ambientPositions[positionOffset + 2] = ambientSeeds[seedOffset + 2];
+            ambientColors[positionOffset] = ambientColorBases[positionOffset] * shimmer;
+            ambientColors[positionOffset + 1] = ambientColorBases[positionOffset + 1] * shimmer;
+            ambientColors[positionOffset + 2] = ambientColorBases[positionOffset + 2] * shimmer;
+        }
+        ambientPositionAttribute.needsUpdate = true;
+        ambientColorAttribute.needsUpdate = true;
 
-        Object.keys(currentPose).forEach(key => {
-            currentPose[key] += (targetPose[key] - currentPose[key]) * poseEase;
-        });
+        if (dustActiveCount > 0) {
+            const progress = Math.min(Math.max((timestamp - dustBurstStartedAt) / 1300, 0), 1);
+            const fade = (1 - progress) * (1 - progress);
+            dustParticles.material.opacity = (compactViewport ? 0.25 : 0.29) * fade;
+            for (let index = 0; index < dustActiveCount; index++) {
+                const offset = index * 3;
+                dustPositions[offset] = dustOrigins[offset] + dustDrift[offset] * progress;
+                dustPositions[offset + 1] = dustOrigins[offset + 1] + dustDrift[offset + 1] * progress;
+                dustPositions[offset + 2] = dustOrigins[offset + 2] + dustDrift[offset + 2] * progress;
+            }
+            dustPositionAttribute.needsUpdate = true;
+            if (progress >= 1) stopDustBurst();
+        }
 
-        const floatOffset = Math.sin(elapsed * 0.24) * 0.08 * motionScale;
-        mainObject.position.set(currentPose.objectX * horizontalScale, currentPose.objectY + floatOffset, currentPose.objectZ);
-        ring.position.copy(mainObject.position);
-        hypercube.position.copy(mainObject.position);
-        hypercubeVerticesGlow.position.copy(mainObject.position);
-        mainObject.rotation.x = elapsed * 0.12 * motionScale + mouse.y * 0.18 + currentPose.rotation * 0.2;
-        mainObject.rotation.y = elapsed * 0.16 * motionScale + mouse.x * 0.22 + currentPose.rotation;
+        const palette = statePalettes[targetStateIndex];
+        for (let index = 0; index < cubeMaterials.length; index++) {
+            cubeMaterials[index].color.lerp(palette.cubeColors[index], stateEase);
+            cubeMaterials[index].emissive.copy(cubeMaterials[index].color);
+        }
+        connections.material.color.lerp(palette.connectionColor, stateEase);
+        connectionGlow.material.color.copy(connections.material.color);
+        transactionParticles.material.color.lerp(palette.particleColor, stateEase);
+        connections.material.opacity = currentState.lineOpacity;
+        connectionGlow.material.opacity = currentState.glowOpacity;
+        transactionParticles.material.opacity = currentState.particleOpacity;
 
-        ring.rotation.z = elapsed * 0.08 * motionScale + currentPose.rotation * 0.35;
-        const particleMotionScale = reducedMotion ? 0.65 : 1;
-        particles.rotation.set(
-            mouse.y * 0.08,
-            elapsed * 0.12 * particleMotionScale + currentPose.particleRotation + mouse.x * 0.12,
-            mouse.x * 0.06
+        cyanLight.position.set(
+            cubeObjects[0].position.x + pointer.x * 0.55,
+            cubeObjects[0].position.y - pointer.y * 0.4,
+            cubeObjects[0].position.z + 0.3
         );
-        goldLight.position.set(currentPose.objectX * horizontalScale + mouse.x * 0.35, 3 + currentPose.objectY, 5);
-
-        updateHypercube(elapsed);
-
-        camera.position.x += (currentPose.cameraX * horizontalScale + mouse.x * 0.35 - camera.position.x) * poseEase;
-        camera.position.y += (currentPose.cameraY - mouse.y * 0.25 - camera.position.y) * poseEase;
-        camera.position.z += (
-            currentPose.cameraZ * cameraDistanceScale + Math.sin(elapsed * 0.18) * 0.12 * motionScale - camera.position.z
-        ) * poseEase;
-
-        camera.lookAt(currentPose.lookX * horizontalScale, currentPose.lookY, 0);
-
-        updateInteractiveParticles(elapsed);
+        purpleLight.position.set(
+            cubeObjects[3].position.x - pointer.x * 0.45,
+            cubeObjects[3].position.y + pointer.y * 0.35,
+            cubeObjects[3].position.z + 0.3
+        );
+        const lightPulse = 0.92 + Math.sin(elapsed * 0.32) * 0.08;
+        const pointerResponse = 1 + (Math.abs(pointer.x) + Math.abs(pointer.y)) * 0.045;
+        cyanLight.intensity = currentState.lightIntensity * 0.72 * lightPulse * pointerResponse;
+        purpleLight.intensity = currentState.lightIntensity * 0.64 * lightPulse * pointerResponse;
         renderer.render(scene, camera);
     }
 
-    animate();
+    function animate(timestamp) {
+        if (rendererStopped || document.hidden || reducedMotion) return;
+        render(timestamp);
+        frameId = window.requestAnimationFrame(animate);
+    }
 
-    // Responsive
-    window.addEventListener("resize", () => {
-        updateResponsiveLayout();
-        camera.aspect = window.innerWidth / window.innerHeight;
-        camera.updateProjectionMatrix();
+    function start() {
+        if (rendererStopped || document.hidden) return;
+        if (reducedMotion) render(0);
+        else frameId = window.requestAnimationFrame(animate);
+    }
 
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.7));
-    });
+    function stopRenderer() {
+        rendererStopped = true;
+        window.cancelAnimationFrame(frameId);
+        window.removeEventListener("resize", resize);
+        window.removeEventListener("pointermove", updatePointer);
+        window.removeEventListener("presentation:slidechange", handleSlideChange);
+        if (reducedMotionQuery.removeEventListener) {
+            reducedMotionQuery.removeEventListener("change", handleMotionChange);
+        } else if (reducedMotionQuery.removeListener) {
+            reducedMotionQuery.removeListener(handleMotionChange);
+        }
+        document.removeEventListener("visibilitychange", handleVisibility);
+        if (renderer) renderer.dispose();
+        cubeGeometry.dispose();
+        cubeMaterials.forEach(material => material.dispose());
+        currencyCoinGeometry.dispose();
+        currencyRimGeometry.dispose();
+        currencyInnerRingGeometry.dispose();
+        currencyMaterials.forEach(material => material.dispose());
+        connectionGeometry.dispose();
+        connections.material.dispose();
+        connectionGlow.material.dispose();
+        particleGeometry.dispose();
+        transactionParticles.material.dispose();
+        ambientDustGeometry.dispose();
+        ambientDustPoints.material.dispose();
+        dustGeometry.dispose();
+        dustParticles.material.dispose();
+    }
+
+    function switchToFallback() {
+        if (fallbackStop || rendererStopped) return;
+        stopRenderer();
+        canvas.remove();
+        fallbackStop = startCanvasFallback();
+    }
+
+    function handleVisibility() {
+        if (document.hidden) {
+            window.cancelAnimationFrame(frameId);
+        } else {
+            start();
+        }
+    }
+
+    function handleMotionChange(event) {
+        reducedMotion = event.matches;
+        window.cancelAnimationFrame(frameId);
+        if (reducedMotion) stopDustBurst();
+        if (reducedMotion && !document.hidden) render(0);
+        else if (!document.hidden) frameId = window.requestAnimationFrame(animate);
+    }
+
+    function handleSlideChange(event) {
+        const index = event.detail && event.detail.index;
+        if (!Number.isInteger(index) || !animationStates[index]) return;
+        const changed = index !== activeStateIndex;
+        activeStateIndex = index;
+        targetState = animationStates[index];
+        targetStateIndex = index;
+        if (changed) {
+            targetDesktopNodes = createRandomLayout(targetState.nodes, false);
+            targetCompactNodes = createRandomLayout(targetState.compactNodes, true);
+            startDustBurst(index);
+        }
+        if (reducedMotion && !document.hidden) render(0);
+    }
+
+    window.addEventListener("presentation:slidechange", handleSlideChange);
+    canvas.addEventListener("webglcontextlost", event => {
+        event.preventDefault();
+        console.warn("WebGL context was lost; switching to the Canvas 2D background.");
+        switchToFallback();
+    }, { once: true });
+
+    window.addEventListener("resize", resize, { passive: true });
+    window.addEventListener("pointermove", updatePointer, { passive: true });
+    document.addEventListener("visibilitychange", handleVisibility);
+    if (reducedMotionQuery.addEventListener) {
+        reducedMotionQuery.addEventListener("change", handleMotionChange);
+    } else if (reducedMotionQuery.addListener) {
+        reducedMotionQuery.addListener(handleMotionChange);
+    }
+
+    resize();
+    start();
 })();
