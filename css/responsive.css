@@ -38,6 +38,23 @@
 }
 
 @media (max-width: 720px) {
+    #presentation {
+        perspective: none;
+    }
+
+    .slide {
+        transform: translate3d(16px, 0, 0);
+        transition: opacity .62s ease, transform .78s cubic-bezier(.2, .75, .2, 1), visibility .62s;
+    }
+
+    .slide.is-active {
+        transform: translate3d(0, 0, 0);
+    }
+
+    .slide.is-exiting {
+        transform: translate3d(-16px, 0, 0);
+    }
+
     .navbar {
         height: 66px;
         padding: 0 6%;

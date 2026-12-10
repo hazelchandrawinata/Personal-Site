@@ -100,6 +100,9 @@ document.addEventListener("DOMContentLoaded", () => {
         const previousSlide = slides[activeIndex];
         const nextSlide = slides[targetIndex];
         isTransitioning = true;
+        if (!reducedMotion) {
+            window.dispatchEvent(new CustomEvent("presentation:transitionstart"));
+        }
         previousSlide.classList.remove("is-active");
         previousSlide.classList.add("is-exiting");
         previousSlide.setAttribute("aria-hidden", "true");
@@ -113,6 +116,9 @@ document.addEventListener("DOMContentLoaded", () => {
         window.setTimeout(() => {
             previousSlide.classList.remove("is-exiting");
             isTransitioning = false;
+            if (!reducedMotion) {
+                window.dispatchEvent(new CustomEvent("presentation:transitionend"));
+            }
         }, reducedMotion ? 20 : 800);
     }
 
