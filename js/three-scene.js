@@ -2,8 +2,36 @@
     const canvasId = "hz-3d-bg";
     const compactQuery = window.matchMedia("(max-width: 720px)");
     const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const frameDuration = 1000 / 60;
     let compactViewport = compactQuery.matches;
     let reducedMotion = reducedMotionQuery.matches;
+    function createFrameScheduler(renderFrame) {
+        let frameId = 0;
+        let nextFrameTime = null;
+
+        function tick(timestamp) {
+            if (nextFrameTime === null) nextFrameTime = timestamp;
+            if (timestamp + 1 >= nextFrameTime) {
+                renderFrame(timestamp);
+                nextFrameTime += frameDuration;
+                if (nextFrameTime <= timestamp) nextFrameTime = timestamp + frameDuration;
+            }
+            frameId = window.requestAnimationFrame(tick);
+        }
+
+        return {
+            request() {
+                frameId = window.requestAnimationFrame(tick);
+                return frameId;
+            },
+            cancel() {
+                window.cancelAnimationFrame(frameId);
+                frameId = 0;
+                nextFrameTime = null;
+            }
+        };
+    }
+
     const stateFields = [
         "cameraX", "cameraY", "cameraZ", "lookX", "lookY", "cubeScale",
         "connectionCount", "lineOpacity", "glowOpacity", "particleSpeed",
@@ -230,9 +258,7 @@
         let width = 0;
         let height = 0;
         let pixelRatio = 1;
-        let frameId = 0;
         let fallbackStopped = false;
-        let transitionPaused = false;
         let dustBurstStartedAt = 0;
         let dustBurstCount = 0;
 
@@ -273,7 +299,7 @@
         }
 
         function draw(timestamp) {
-            if (fallbackStopped || transitionPaused) return;
+            if (fallbackStopped) return;
             transitionState(currentState, targetState, reducedMotion ? 1 : 0.04);
             const time = reducedMotion ? 0 : timestamp * 0.001;
             const activeEdgeCount = Math.max(1, Math.round(currentState.connectionCount));
@@ -399,19 +425,15 @@
                 if (progress >= 1) dustBurstCount = 0;
             }
             context.globalAlpha = 1;
-
-            if (!reducedMotion && !document.hidden) {
-                frameId = window.requestAnimationFrame(draw);
-            }
         }
+
+        const frameScheduler = createFrameScheduler(draw);
 
         function stop() {
             fallbackStopped = true;
-            window.cancelAnimationFrame(frameId);
+            frameScheduler.cancel();
             window.removeEventListener("resize", resize);
             window.removeEventListener("presentation:slidechange", handleSlideChange);
-            window.removeEventListener("presentation:transitionstart", handleTransitionStart);
-            window.removeEventListener("presentation:transitionend", handleTransitionEnd);
             document.removeEventListener("visibilitychange", handleVisibility);
             if (reducedMotionQuery.removeEventListener) {
                 reducedMotionQuery.removeEventListener("change", handleMotionChange);
@@ -423,24 +445,12 @@
 
         function handleVisibility() {
             if (document.hidden) {
-                window.cancelAnimationFrame(frameId);
-            } else if (!reducedMotion && !transitionPaused) {
-                frameId = window.requestAnimationFrame(draw);
-            } else if (reducedMotion) {
+                frameScheduler.cancel();
+            } else if (!reducedMotion) {
+                frameScheduler.request();
+            } else {
                 draw(0);
             }
-        }
-
-        function handleTransitionStart() {
-            transitionPaused = true;
-            window.cancelAnimationFrame(frameId);
-        }
-
-        function handleTransitionEnd() {
-            transitionPaused = false;
-            if (document.hidden) return;
-            if (reducedMotion) draw(0);
-            else frameId = window.requestAnimationFrame(draw);
         }
 
         function handleSlideChange(event) {
@@ -460,15 +470,13 @@
 
         function handleMotionChange(event) {
             reducedMotion = event.matches;
-            window.cancelAnimationFrame(frameId);
+            frameScheduler.cancel();
             if (reducedMotion) dustBurstCount = 0;
             if (reducedMotion && !document.hidden) draw(0);
-            else if (!document.hidden) frameId = window.requestAnimationFrame(draw);
+            else if (!document.hidden) frameScheduler.request();
         }
 
         window.addEventListener("presentation:slidechange", handleSlideChange);
-        window.addEventListener("presentation:transitionstart", handleTransitionStart);
-        window.addEventListener("presentation:transitionend", handleTransitionEnd);
         window.addEventListener("resize", resize, { passive: true });
         document.addEventListener("visibilitychange", handleVisibility);
         if (reducedMotionQuery.addEventListener) {
@@ -477,7 +485,7 @@
             reducedMotionQuery.addListener(handleMotionChange);
         }
         resize();
-        if (!reducedMotion && !document.hidden) frameId = window.requestAnimationFrame(draw);
+        if (!reducedMotion && !document.hidden) frameScheduler.request();
 
         return stop;
     }
@@ -705,9 +713,7 @@
     );
     scene.add(dustParticles);
 
-    let frameId = 0;
     let rendererStopped = false;
-    let transitionPaused = false;
     let fallbackStop = null;
     let dustBurstStartedAt = 0;
     let dustActiveCount = 0;
@@ -933,35 +939,24 @@
     }
 
     function animate(timestamp) {
-        if (rendererStopped || document.hidden || reducedMotion || transitionPaused) return;
+        if (rendererStopped || document.hidden || reducedMotion) return;
         render(timestamp);
-        frameId = window.requestAnimationFrame(animate);
     }
+
+    const frameScheduler = createFrameScheduler(animate);
 
     function start() {
-        if (rendererStopped || document.hidden || transitionPaused) return;
+        if (rendererStopped || document.hidden) return;
         if (reducedMotion) render(0);
-        else frameId = window.requestAnimationFrame(animate);
-    }
-
-    function handleTransitionStart() {
-        transitionPaused = true;
-        window.cancelAnimationFrame(frameId);
-    }
-
-    function handleTransitionEnd() {
-        transitionPaused = false;
-        start();
+        else frameScheduler.request();
     }
 
     function stopRenderer() {
         rendererStopped = true;
-        window.cancelAnimationFrame(frameId);
+        frameScheduler.cancel();
         window.removeEventListener("resize", resize);
         window.removeEventListener("pointermove", updatePointer);
         window.removeEventListener("presentation:slidechange", handleSlideChange);
-        window.removeEventListener("presentation:transitionstart", handleTransitionStart);
-        window.removeEventListener("presentation:transitionend", handleTransitionEnd);
         if (reducedMotionQuery.removeEventListener) {
             reducedMotionQuery.removeEventListener("change", handleMotionChange);
         } else if (reducedMotionQuery.removeListener) {
@@ -995,7 +990,7 @@
 
     function handleVisibility() {
         if (document.hidden) {
-            window.cancelAnimationFrame(frameId);
+            frameScheduler.cancel();
         } else {
             start();
         }
@@ -1003,10 +998,10 @@
 
     function handleMotionChange(event) {
         reducedMotion = event.matches;
-        window.cancelAnimationFrame(frameId);
+        frameScheduler.cancel();
         if (reducedMotion) stopDustBurst();
         if (reducedMotion && !document.hidden) render(0);
-        else if (!document.hidden) frameId = window.requestAnimationFrame(animate);
+        else if (!document.hidden) frameScheduler.request();
     }
 
     function handleSlideChange(event) {
@@ -1025,8 +1020,6 @@
     }
 
     window.addEventListener("presentation:slidechange", handleSlideChange);
-    window.addEventListener("presentation:transitionstart", handleTransitionStart);
-    window.addEventListener("presentation:transitionend", handleTransitionEnd);
     canvas.addEventListener("webglcontextlost", event => {
         event.preventDefault();
         console.warn("WebGL context was lost; switching to the Canvas 2D background.");

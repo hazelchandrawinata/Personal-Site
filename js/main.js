@@ -7,6 +7,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const navigationButtons = Array.from(document.querySelectorAll("[data-goto]"));
     const loader = document.querySelector(".loader");
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (window.gsap) window.gsap.ticker.fps(60);
     let activeIndex = Math.max(0, slides.findIndex(slide => slide.classList.contains("is-active")));
     let isTransitioning = false;
     let lastTouchNavigation = 0;
