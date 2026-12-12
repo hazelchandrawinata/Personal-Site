@@ -3,6 +3,7 @@
 - [ ] Run `npm run build`; confirm there are no build errors or warnings.
 - [ ] Open `index.html` directly with `file://`; procedural scene assets render without a server or external textures.
 - [ ] Open `npm run dev` at `http://127.0.0.1:4173` and verify the same presentation.
+- [ ] After a GitHub Pages deploy, confirm `js/scene-bundle.js` is present in the published site and loads without a 404.
 - [ ] Confirm the original eight slides, text, portrait, social icons, and `01/08` counter remain unchanged.
 - [ ] Test viewport widths 360px, 768px, and 1440px; verify the navbar, portraits, slide controls, counter, and text do not overlap.
 - [ ] Inspect each slide's camera view for streets, skyline, aerial views, parks, and waterfront; confirm the camera stays outside buildings.

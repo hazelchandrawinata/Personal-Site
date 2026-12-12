@@ -31,7 +31,7 @@ jobs:
           mkdir -p _site/css _site/js _site/assets/images
           cp index.html _site/
           cp css/style.css css/responsive.css _site/css/
-          cp js/animation.js js/interaction.js js/main.js js/three-scene.js _site/js/
+          cp js/animation.js js/interaction.js js/main.js js/scene-bundle.js js/three-scene.js _site/js/
           cp assets/images/closing-portrait.png assets/images/portrait-transparent.png _site/assets/images/
       - name: Upload website
         uses: actions/upload-pages-artifact@v3
