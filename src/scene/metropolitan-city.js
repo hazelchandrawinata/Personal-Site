@@ -616,7 +616,7 @@ function createHelicopter(scene) {
     return { helicopter, rotor, tailRotor };
 }
 
-export function createMetropolitanCity(scene, supportsInstancing) {
+export function createMetropolitanCity(scene, supportsInstancing, realShadows = false) {
     let random = seededRandom(20261212);
     const roadNetwork = createRoadNetwork();
     const dayColor = new THREE.Color(0xb9c7c7);
@@ -663,7 +663,37 @@ export function createMetropolitanCity(scene, supportsInstancing) {
     );
     scene.add(ambient, sun, moon, sunDisc);
 
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(58, 60), groundMaterial);
+    // Gradient sky dome: deep blue overhead fading to a hazy horizon that matches the fog.
+    const skyUniforms = { top: { value: new THREE.Color() }, horizon: { value: new THREE.Color() } };
+    const skyColors = {
+        dayTop: new THREE.Color(0x3a6fb8), dayHorizon: new THREE.Color(0xf6b98a),
+        nightTop: new THREE.Color(0x120a2a), nightHorizon: new THREE.Color(0x6a4585)
+    };
+    const skyDome = new THREE.Mesh(
+        new THREE.SphereGeometry(120, 32, 16),
+        new THREE.ShaderMaterial({
+            uniforms: skyUniforms, side: THREE.BackSide, depthWrite: false, fog: false,
+            vertexShader: "varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+            fragmentShader: "uniform vec3 top; uniform vec3 horizon; varying vec3 vP; void main(){ float t = pow(clamp(vP.y, 0.0, 1.0), 0.5); gl_FragColor = vec4(mix(horizon, top, t), 1.0);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}"
+        })
+    );
+    skyDome.position.set(0, 0, CITY_CENTER_Z);
+    skyDome.renderOrder = -10;
+    scene.add(skyDome);
+
+    if (realShadows) {
+        sun.castShadow = true;
+        sun.shadow.mapSize.set(2048, 2048);
+        const extent = 30;
+        Object.assign(sun.shadow.camera, { left: -extent, right: extent, top: extent, bottom: -extent, near: 1, far: 110 });
+        sun.shadow.bias = -0.0005;
+        sun.shadow.normalBias = 0.04;
+        sun.shadow.radius = 3;
+        sun.target.position.set(0, GROUND_Y, CITY_CENTER_Z);
+        scene.add(sun.target);
+    }
+
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), groundMaterial);
     ground.rotation.x = -Math.PI / 2;
     ground.position.set(0, GROUND_Y - 0.11, CITY_CENTER_Z);
     scene.add(ground);
@@ -845,6 +875,102 @@ export function createMetropolitanCity(scene, supportsInstancing) {
     void canopiesMesh;
     void lampPoles;
 
+    // Pedestrians: orderly walkers on both sidewalks (right-hand flow), each with their own pace and outfit color.
+    const PED_COUNTS = { LOW: 60, MEDIUM: 120, HIGH: 200 };
+    const outfits = [0xc94b4b, 0x3f6fb5, 0xe0b84a, 0x4aa38a, 0xf0f0f0, 0x2b2f3a, 0x8f5bb5, 0xd9783a, 0x6b7a8f];
+    const pedRandom = seededRandom(7741);
+    const pedLanes = [];
+    roadNetwork.edges.forEach(edge => {
+        const start = edge.a.position;
+        const span = edge.length - ROAD_WIDTH - 0.5;
+        if (span <= 0.8) return;
+        [-1, 1].forEach(side => pedLanes.push({ edge, side, span }));
+    });
+    const walkers = [];
+    for (let index = 0; index < PED_COUNTS.HIGH; index++) {
+        const lane = pedLanes[Math.floor(pedRandom() * pedLanes.length)];
+        walkers.push({
+            lane,
+            offset: pedRandom() * lane.span,
+            speed: 0.22 + pedRandom() * 0.16,
+            dir: lane.side,
+            lateral: (pedRandom() - 0.5) * (SIDEWALK_WIDTH * 0.5),
+            phase: pedRandom() * 6.28
+        });
+    }
+    const pedMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
+    const pedBodies = addRepeated(scene, new THREE.BoxGeometry(1, 1, 1), pedMaterial, walkers.map((w, i) => ({
+        position: new THREE.Vector3(), scale: new THREE.Vector3(0.12, 0.27, 0.08),
+        color: new THREE.Color(outfits[i % outfits.length])
+    })), supportsInstancing, true);
+    const pedHeads = addRepeated(scene, new THREE.SphereGeometry(1, 8, 6), new THREE.MeshStandardMaterial({ color: 0xd9b08c, roughness: 0.7 }),
+        walkers.map(() => ({ position: new THREE.Vector3(), scale: new THREE.Vector3(0.055, 0.055, 0.055) })), supportsInstancing, true);
+    const pedDummy = new THREE.Object3D();
+    let pedestrianLimit = PED_COUNTS.HIGH;
+    function placePed(handle, index, x, y, z, ry, sway, scale) {
+        if (!handle) return;
+        if (handle.mesh.isInstancedMesh) {
+            pedDummy.position.set(x, y, z);
+            pedDummy.rotation.set(0, ry, sway);
+            pedDummy.scale.copy(scale);
+            pedDummy.updateMatrix();
+            handle.mesh.setMatrixAt(index, pedDummy.matrix);
+        } else if (handle.mesh.children[index]) {
+            const child = handle.mesh.children[index];
+            child.position.set(x, y, z);
+            child.rotation.set(0, ry, sway);
+        }
+    }
+    function updatePedestrians(time) {
+        const bodyScale = new THREE.Vector3(0.12, 0.27, 0.08);
+        const headScale = new THREE.Vector3(0.055, 0.055, 0.055);
+        const feet = GROUND_Y - 0.02;
+        for (let index = 0; index < walkers.length; index++) {
+            const w = walkers[index];
+            const visible = index < pedestrianLimit;
+            let travel = (w.offset + time * w.speed) % (w.lane.span * 2);
+            const forward = travel < w.lane.span;
+            const along = forward ? travel : w.lane.span * 2 - travel;
+            const { edge, side } = w.lane;
+            const a = edge.a.position, b = edge.b.position;
+            const t = (ROAD_WIDTH / 2 + 0.25 + along) / edge.length;
+            const sign = (forward ? 1 : -1);
+            const lateralOffset = side * (ROAD_WIDTH / 2 + SIDEWALK_WIDTH / 2) + w.lateral;
+            let x, z, ry;
+            if (edge.axis === "x") {
+                x = a.x + (b.x - a.x) * t; z = a.z + lateralOffset; ry = sign > 0 ? Math.PI / 2 : -Math.PI / 2;
+            } else {
+                x = a.x + lateralOffset; z = a.z + (b.z - a.z) * t; ry = sign > 0 ? 0 : Math.PI;
+            }
+            const step = Math.sin(time * 5.2 + w.phase);
+            const bob = visible ? Math.abs(step) * 0.018 : -50;
+            placePed(pedBodies, index, x, feet + 0.17 + bob, z, ry, step * 0.05, bodyScale);
+            placePed(pedHeads, index, x, feet + 0.36 + bob, z, ry, 0, headScale);
+        }
+        [pedBodies, pedHeads].forEach(handle => {
+            if (handle && handle.mesh.isInstancedMesh) handle.mesh.instanceMatrix.needsUpdate = true;
+        });
+    }
+
+    // Soft glow halos around streetlights, visible at night (additive sprites, one draw call).
+    const glowCanvas = document.createElement("canvas");
+    glowCanvas.width = glowCanvas.height = 64;
+    const glowContext = glowCanvas.getContext("2d");
+    const glowGradient = glowContext.createRadialGradient(32, 32, 0, 32, 32, 32);
+    glowGradient.addColorStop(0, "rgba(255,200,120,1)");
+    glowGradient.addColorStop(0.25, "rgba(255,170,80,0.45)");
+    glowGradient.addColorStop(1, "rgba(255,150,60,0)");
+    glowContext.fillStyle = glowGradient;
+    glowContext.fillRect(0, 0, 64, 64);
+    const glowGeometry = new THREE.BufferGeometry();
+    glowGeometry.setAttribute("position", new THREE.Float32BufferAttribute(
+        lampHeads.flatMap(lamp => [lamp.position.x, lamp.position.y - 0.05, lamp.position.z]), 3));
+    const glowMaterial = new THREE.PointsMaterial({
+        map: new THREE.CanvasTexture(glowCanvas), size: 1.5, sizeAttenuation: true, transparent: true,
+        blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0
+    });
+    scene.add(new THREE.Points(glowGeometry, glowMaterial));
+
     const roadY = ROAD_SURFACE_Y + 0.13;
     const outerCycle = buildCycle(roadNetwork, 0, 6, 0, 6);
     const innerCycle = buildCycle(roadNetwork, 1, 5, 1, 5);
@@ -956,6 +1082,23 @@ export function createMetropolitanCity(scene, supportsInstancing) {
             });
         }
     }
+    const carPalette = [0xe8e8e8, 0x1c2026, 0xb02a2a, 0x2c4f8f, 0x8a9199, 0xd9a93a, 0x2f6b55, 0x5b6068];
+    carRecords.forEach((record, index) => {
+        if (record.vehicleType === "car") record.color.setHex(carPalette[(index * 5 + 2) % carPalette.length]);
+    });
+    const emergencyIndices = [13, 16, 30];
+    [16, 30].forEach(index => {
+        const record = carRecords[index];
+        record.vehicleType = "police";
+        record.color.setHex(0x16233f);
+        record.baseSpeed *= 1.2;
+    });
+    const ambulance = carRecords[13];
+    ambulance.vehicleType = "ambulance";
+    ambulance.scale.set(1.08, 1.3, 1.3);
+    ambulance.carLength = 0.82 * ambulance.scale.z;
+    ambulance.color.setHex(0xf6f6f6);
+    ambulance.baseSpeed *= 1.2;
     const cars = addRepeated(scene, carGeometry, carMaterial, carRecords, supportsInstancing, true);
     const headlights = addRepeated(
         scene, new THREE.BoxGeometry(1, 1, 1), headlightMaterial, headlightRecords, supportsInstancing, true
@@ -963,6 +1106,188 @@ export function createMetropolitanCity(scene, supportsInstancing) {
     const taillights = addRepeated(
         scene, new THREE.BoxGeometry(1, 1, 1), tailLightMaterial, tailLightRecords, supportsInstancing, true
     );
+
+    // Fill the edges: a ring of low-rise districts around the grid plus a hazy far skyline on the horizon.
+    const fillRandom = seededRandom(5531);
+    const fillRecords = [[], []];
+    function pushFill(x, z, w, h, d) {
+        const style = fillRandom() < 0.55 ? 1 : 0;
+        const tone = 0.5 + fillRandom() * 0.45;
+        fillRecords[style].push({
+            position: new THREE.Vector3(x, GROUND_Y + h / 2, z),
+            scale: new THREE.Vector3(w, h, d),
+            color: new THREE.Color(tone, tone, tone * 1.03)
+        });
+    }
+    const fillBlocked = (x, z) => (x > WATER_X - 1.9 && x < WATER_X + 1.9 && Math.abs(z - CITY_CENTER_Z) < 29)
+        || (x > 15.5 && x < 27 && Math.abs(z - CITY_CENTER_Z) < 6.5);
+    for (let attempt = 0, placed = 0; attempt < 900 && placed < 170; attempt++) {
+        const angle = fillRandom() * Math.PI * 2;
+        const radius = 18 + fillRandom() * 10;
+        const x = Math.cos(angle) * radius;
+        const dz = Math.sin(angle) * radius;
+        const cheb = Math.max(Math.abs(x), Math.abs(dz));
+        if (cheb < 18.2 || cheb > 23.5 || radius > 27 || fillBlocked(x, CITY_CENTER_Z + dz)) continue;
+        pushFill(x, CITY_CENTER_Z + dz, 1.1 + fillRandom() * 1.4, 1.2 + fillRandom() * 2.2, 1.1 + fillRandom() * 1.4);
+        placed++;
+    }
+    for (let index = 0; index < 420; index++) {
+        const angle = fillRandom() * Math.PI * 2;
+        const radius = 42 + fillRandom() * 70;
+        pushFill(Math.cos(angle) * radius, CITY_CENTER_Z + Math.sin(angle) * radius,
+            2 + fillRandom() * 3.5, 5 + fillRandom() * fillRandom() * 36, 2 + fillRandom() * 3.5);
+    }
+    // Infill: low-rise shops and apartments in every empty spot between roads, parks and existing towers.
+    const infillPlaced = [];
+    for (let attempt = 0; attempt < 3000 && infillPlaced.length < 260; attempt++) {
+        const x = (fillRandom() - 0.5) * 32;
+        const z = CITY_CENTER_Z + (fillRandom() - 0.5) * 32;
+        const halfW = 0.3 + fillRandom() * 0.35, halfD = 0.3 + fillRandom() * 0.35;
+        if (x > WATER_X - 1.3 - halfW && x < WATER_X + 1.3 + halfW) continue;
+        if (!isAreaClearOfRoads(roadNetwork, x, z, halfW + 0.28, halfD + 0.28)) continue;
+        if (buildings.some(b => Math.abs(b.body.position.x - x) < b.body.scale.x / 2 + halfW + 0.08
+            && Math.abs(b.body.position.z - z) < b.body.scale.z / 2 + halfD + 0.08)) continue;
+        if (parks.some(pk => Math.abs(pk.x - x) < pk.width / 2 + halfW && Math.abs(pk.z - z) < pk.depth / 2 + halfD)) continue;
+        if (infillPlaced.some(o => Math.abs(o.x - x) < o.w + halfW + 0.05 && Math.abs(o.z - z) < o.d + halfD + 0.05)) continue;
+        infillPlaced.push({ x, z, w: halfW, d: halfD });
+        pushFill(x, z, halfW * 2, 0.5 + fillRandom() * 1.9, halfD * 2);
+    }
+    fillRecords.forEach((records, style) => addRepeated(scene, buildingGeometry, facadeMaterials[style], records, supportsInstancing));
+
+    // Street trees along both sidewalks of every block.
+    const streetTrunks = [], streetCanopies = [];
+    roadNetwork.edges.forEach(edge => {
+        [-1, 1].forEach(side => [0.25, 0.75].forEach(t => {
+            const lateral = side * (ROAD_WIDTH / 2 + SIDEWALK_WIDTH / 2);
+            const x = edge.a.position.x + (edge.b.position.x - edge.a.position.x) * t + (edge.axis === "z" ? lateral : 0);
+            const z = edge.a.position.z + (edge.b.position.z - edge.a.position.z) * t + (edge.axis === "x" ? lateral : 0);
+            streetTrunks.push({ position: new THREE.Vector3(x, GROUND_Y + 0.16, z), scale: new THREE.Vector3(0.035, 0.32, 0.035) });
+            streetCanopies.push({
+                position: new THREE.Vector3(x, GROUND_Y + 0.5, z),
+                scale: new THREE.Vector3(0.3, 0.34, 0.3),
+                color: new THREE.Color().setHSL(0.3 + fillRandom() * 0.06, 0.38, 0.2 + fillRandom() * 0.1)
+            });
+        }));
+    });
+    parks.forEach(park => {
+        for (let index = 0; index < 16; index++) {
+            const x = park.x + (fillRandom() - 0.5) * (park.width - 0.35);
+            const z = park.z + (fillRandom() - 0.5) * (park.depth - 0.35);
+            const size = 0.8 + fillRandom() * 0.7;
+            streetTrunks.push({ position: new THREE.Vector3(x, GROUND_Y + 0.16 * size, z), scale: new THREE.Vector3(0.035, 0.32 * size, 0.035) });
+            streetCanopies.push({
+                position: new THREE.Vector3(x, GROUND_Y + 0.5 * size, z),
+                scale: new THREE.Vector3(0.3 * size, 0.34 * size, 0.3 * size),
+                color: new THREE.Color().setHSL(0.28 + fillRandom() * 0.08, 0.42, 0.2 + fillRandom() * 0.1)
+            });
+        }
+    });
+    addRepeated(scene, new THREE.CylinderGeometry(1, 1, 1, 5), trunkMaterial, streetTrunks, supportsInstancing);
+    addRepeated(scene, new THREE.SphereGeometry(1, 8, 6),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }), streetCanopies, supportsInstancing);
+
+    // Neon ferris wheel landmark on the east bank, inspired by the waterfront in the reference image.
+    const wheel = new THREE.Group();
+    const WHEEL_RADIUS = 3.2;
+    const wheelCenter = new THREE.Vector3(21, GROUND_Y + 3.9, CITY_CENTER_Z);
+    wheel.position.copy(wheelCenter);
+    const wheelColors = [0xff3b5c, 0x3be8ff, 0xffffff, 0xffc247];
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(WHEEL_RADIUS, 0.05, 6, 64), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    rim.rotation.y = Math.PI / 2;
+    wheel.add(rim);
+    const spokePositions = [], spokeColors = [];
+    const spokeCount = 24;
+    for (let index = 0; index < spokeCount; index++) {
+        const angle = (index / spokeCount) * Math.PI * 2;
+        const color = new THREE.Color(wheelColors[index % wheelColors.length]);
+        spokePositions.push(0, 0, 0, 0, Math.sin(angle) * WHEEL_RADIUS, Math.cos(angle) * WHEEL_RADIUS);
+        spokeColors.push(color.r, color.g, color.b, color.r, color.g, color.b);
+    }
+    const spokeGeometry = new THREE.BufferGeometry();
+    spokeGeometry.setAttribute("position", new THREE.Float32BufferAttribute(spokePositions, 3));
+    spokeGeometry.setAttribute("color", new THREE.Float32BufferAttribute(spokeColors, 3));
+    wheel.add(new THREE.LineSegments(spokeGeometry, new THREE.LineBasicMaterial({ vertexColors: true })));
+    const gondolas = [];
+    for (let index = 0; index < 12; index++) {
+        const angle = (index / 12) * Math.PI * 2;
+        const gondola = new THREE.Mesh(
+            new THREE.BoxGeometry(0.2, 0.22, 0.2),
+            new THREE.MeshBasicMaterial({ color: wheelColors[index % wheelColors.length] })
+        );
+        gondola.position.set(0, Math.sin(angle) * WHEEL_RADIUS - 0.12, Math.cos(angle) * WHEEL_RADIUS);
+        wheel.add(gondola);
+        gondolas.push({ mesh: gondola, angle });
+    }
+    scene.add(wheel);
+    const legMaterial = new THREE.MeshStandardMaterial({ color: 0x3a4048, metalness: 0.5, roughness: 0.5 });
+    [-1.9, 1.9].forEach(offsetZ => {
+        const foot = new THREE.Vector3(wheelCenter.x, GROUND_Y, wheelCenter.z + offsetZ * 1.5);
+        const length = foot.distanceTo(wheelCenter);
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, length, 6), legMaterial);
+        leg.position.copy(foot).add(wheelCenter).multiplyScalar(0.5);
+        leg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), wheelCenter.clone().sub(foot).normalize());
+        scene.add(leg);
+    });
+    function updateWheel(time) {
+        const spin = time * 0.05;
+        wheel.rotation.x = spin;
+        gondolas.forEach(item => { item.mesh.rotation.x = -spin; });
+    }
+
+    // Car cabins (dark glass) so vehicles read as cars instead of plain boxes.
+    const cabinMaterial = new THREE.MeshStandardMaterial({ color: 0x151c26, roughness: 0.18, metalness: 0.7 });
+    const cabinRecords = carRecords.map(record => ({
+        position: new THREE.Vector3(),
+        scale: (record.vehicleType === "car" || record.vehicleType === "police") ? record.scale.clone() : new THREE.Vector3(),
+        rotationY: 0,
+        visible: true
+    }));
+    const cabins = addRepeated(scene, new THREE.BoxGeometry(0.27, 0.1, 0.4), cabinMaterial, cabinRecords, supportsInstancing, true);
+
+    // Night lighting for traffic: bright headlamps, a lit road pool ahead of each car, and red taillight glow.
+    const softCanvas = document.createElement("canvas");
+    softCanvas.width = softCanvas.height = 64;
+    const softContext = softCanvas.getContext("2d");
+    const softGradient = softContext.createRadialGradient(32, 32, 0, 32, 32, 32);
+    softGradient.addColorStop(0, "rgba(255,255,255,1)");
+    softGradient.addColorStop(0.3, "rgba(255,255,255,0.4)");
+    softGradient.addColorStop(1, "rgba(255,255,255,0)");
+    softContext.fillStyle = softGradient;
+    softContext.fillRect(0, 0, 64, 64);
+    const softTexture = new THREE.CanvasTexture(softCanvas);
+    function makeCarGlow(color, size) {
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(carRecords.length * 3), 3));
+        const material = new THREE.PointsMaterial({
+            map: softTexture, color, size, sizeAttenuation: true, transparent: true,
+            blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0
+        });
+        const points = new THREE.Points(geometry, material);
+        points.frustumCulled = false;
+        scene.add(points);
+        return { geometry, material };
+    }
+    const headGlow = makeCarGlow(0xfff2d6, 0.6);
+    const beamGlow = makeCarGlow(0xffe2a8, 1.8);
+    const tailGlow = makeCarGlow(0xff3a2e, 0.55);
+    // Emergency strobes: alternating red and blue light bar flashes on police cars and the ambulance.
+    const strobePositions = new Float32Array(emergencyIndices.length * 6);
+    const strobeColors = new Float32Array(emergencyIndices.length * 6);
+    const strobeGeometry = new THREE.BufferGeometry();
+    strobeGeometry.setAttribute("position", new THREE.BufferAttribute(strobePositions, 3));
+    strobeGeometry.setAttribute("color", new THREE.BufferAttribute(strobeColors, 3));
+    const strobePoints = new THREE.Points(strobeGeometry, new THREE.PointsMaterial({
+        map: softTexture, size: 0.8, sizeAttenuation: true, vertexColors: true, transparent: true,
+        blending: THREE.AdditiveBlending, depthWrite: false
+    }));
+    strobePoints.frustumCulled = false;
+    scene.add(strobePoints);
+    function setGlowPoint(glow, index, on, x, y, z) {
+        const array = glow.geometry.attributes.position.array;
+        array[index * 3] = x;
+        array[index * 3 + 1] = on ? y : -50;
+        array[index * 3 + 2] = z;
+    }
 
     const signalRecords = [];
     roadNetwork.nodes.filter(node => node.isSignal).forEach(node => {
@@ -1059,11 +1384,11 @@ export function createMetropolitanCity(scene, supportsInstancing) {
     );
 
     const dayBlend = { value: 0 };
-    const dayAmbientColor = new THREE.Color(0xffedda);
+    const dayAmbientColor = new THREE.Color(0xc9d9ee);
     const nightAmbientColor = new THREE.Color(0x5c6b7b);
     const dayGroundColor = new THREE.Color(0x57534a);
     const nightGroundColor = new THREE.Color(0x11161a);
-    const daySunColor = new THREE.Color(0xffe7c4);
+    const daySunColor = new THREE.Color(0xffb866);
     const nightSunColor = new THREE.Color(0xb8c6df);
     const dayWaterColor = new THREE.Color(0x5c7c83);
     const nightWaterColor = new THREE.Color(0x182b38);
@@ -1101,17 +1426,22 @@ export function createMetropolitanCity(scene, supportsInstancing) {
     function applyLighting() {
         const blend = dayBlend.value;
         scene.background.lerpColors(nightColor, dayColor, blend);
-        scene.fog.color.copy(scene.background);
-        scene.fog.near = THREE.MathUtils.lerp(21, 29, blend);
-        scene.fog.far = THREE.MathUtils.lerp(66, 80, blend);
+        skyUniforms.top.value.copy(skyColors.nightTop).lerp(skyColors.dayTop, blend);
+        skyUniforms.horizon.value.copy(skyColors.nightHorizon).lerp(skyColors.dayHorizon, blend);
+        scene.fog.color.copy(skyUniforms.horizon.value);
+        facadeMaterials.forEach((material, index) => {
+            material.envMapIntensity = THREE.MathUtils.lerp(0.22, index ? 1.15 : 0.55, blend);
+        });
+        scene.fog.near = THREE.MathUtils.lerp(30, 46, blend);
+        scene.fog.far = THREE.MathUtils.lerp(135, 205, blend);
         ambient.color.copy(nightAmbientColor).lerp(dayAmbientColor, blend);
         ambient.groundColor.copy(nightGroundColor).lerp(dayGroundColor, blend);
-        ambient.intensity = THREE.MathUtils.lerp(0.62, 1.48, blend);
+        ambient.intensity = THREE.MathUtils.lerp(0.9, 1.25, blend);
         sun.color.copy(nightSunColor).lerp(daySunColor, blend);
-        sun.intensity = THREE.MathUtils.lerp(0.12, 2.1, blend);
+        sun.intensity = THREE.MathUtils.lerp(0.35, 2.7, blend);
         sun.position.set(
-            THREE.MathUtils.lerp(18, -18, blend),
-            THREE.MathUtils.lerp(21, 27, blend),
+            THREE.MathUtils.lerp(18, -30, blend),
+            THREE.MathUtils.lerp(21, 15, blend),
             THREE.MathUtils.lerp(-25, -20, blend)
         );
         sunDisc.material.opacity = blend;
@@ -1130,16 +1460,21 @@ export function createMetropolitanCity(scene, supportsInstancing) {
         riverMaterial.specular.copy(nightWaterSpecular).lerp(dayWaterSpecular, blend);
         riverMaterial.shininess = THREE.MathUtils.lerp(100, 54, blend);
         facadeMaterials.forEach(material => {
-            material.emissiveIntensity = THREE.MathUtils.lerp(2.15, 0.06, blend);
+            material.emissiveIntensity = THREE.MathUtils.lerp(3.6, 0.06, blend);
         });
-        lampMaterial.emissiveIntensity = THREE.MathUtils.lerp(2.2, 0.06, blend);
+        lampMaterial.emissiveIntensity = THREE.MathUtils.lerp(3.8, 0.06, blend);
         headlightMaterial.opacity = THREE.MathUtils.lerp(0.34, 0.9, 1 - blend);
         tailLightMaterial.opacity = THREE.MathUtils.lerp(0.4, 0.92, 1 - blend);
         cloudMaterial.color.copy(nightCloudColor).lerp(dayCloudColor, blend);
         cloudMaterial.opacity = THREE.MathUtils.lerp(0.16, 0.5, blend);
         rippleMaterial.opacity = THREE.MathUtils.lerp(0.3, 0.16, blend);
         haze.material.opacity = THREE.MathUtils.lerp(0.1, 0.07, blend);
-        shadowMaterial.opacity = THREE.MathUtils.lerp(0.12, 0.22, blend);
+        shadowMaterial.opacity = THREE.MathUtils.lerp(0.12, 0.22, blend) * (realShadows ? 0.25 : 1);
+        glowMaterial.opacity = THREE.MathUtils.lerp(0.95, 0, Math.min(1, blend * 1.4));
+        const nightLevel = 1 - Math.min(1, blend * 1.4);
+        headGlow.material.opacity = 0.95 * nightLevel;
+        beamGlow.material.opacity = 0.42 * nightLevel;
+        tailGlow.material.opacity = 0.9 * nightLevel;
     }
 
     function setTimeOfDay(mode, immediate = false) {
@@ -1243,6 +1578,37 @@ export function createMetropolitanCity(scene, supportsInstancing) {
             taillight.visible = record.visible;
         });
 
+        carRecords.forEach((record, index) => {
+            const on = record.visible && record.enabled !== false;
+            const cabin = cabinRecords[index];
+            cabin.visible = on;
+            cabin.position.set(
+                record.position.x - record.travel.x * 0.02,
+                record.position.y + 0.12 * record.scale.y,
+                record.position.z - record.travel.z * 0.02
+            );
+            cabin.rotationY = record.rotationY;
+            const half = record.carLength * 0.5;
+            const { x, z } = record.position;
+            const fx = record.travel.x, fz = record.travel.z;
+            setGlowPoint(headGlow, index, on, x + fx * half * 0.95, record.position.y + 0.04, z + fz * half * 0.95);
+            setGlowPoint(beamGlow, index, on, x + fx * (half + 0.55), record.position.y - 0.02, z + fz * (half + 0.55));
+            setGlowPoint(tailGlow, index, on, x - fx * half * 0.95, record.position.y + 0.04, z - fz * half * 0.95);
+        });
+        [headGlow, beamGlow, tailGlow].forEach(glow => { glow.geometry.attributes.position.needsUpdate = true; });
+        const strobePhase = Math.floor(elapsed * 5) % 2;
+        emergencyIndices.forEach((recordIndex, n) => {
+            const record = carRecords[recordIndex];
+            const on = record.visible && record.enabled !== false;
+            const px = record.travel.z * 0.09, pz = -record.travel.x * 0.09;
+            const y = on ? record.position.y + 0.2 * record.scale.y : -50;
+            strobePositions.set([record.position.x + px, y, record.position.z + pz,
+                record.position.x - px, y, record.position.z - pz], n * 6);
+            strobeColors.set(strobePhase ? [1, 0.1, 0.1, 0.15, 0.35, 1] : [0.15, 0.35, 1, 1, 0.1, 0.1], n * 6);
+        });
+        strobeGeometry.attributes.position.needsUpdate = true;
+        strobeGeometry.attributes.color.needsUpdate = true;
+        updateRepeated(cabins, cabinRecords);
         updateRepeated(cars, carRecords);
         updateRepeated(headlights, headlightRecords);
         updateRepeated(taillights, tailLightRecords);
@@ -1315,6 +1681,7 @@ export function createMetropolitanCity(scene, supportsInstancing) {
             ? THREE.MathUtils.clamp(resolutionScale, 0.65, 1)
             : 1;
         const limit = QUALITY_COUNTS[currentQuality];
+        pedestrianLimit = Math.floor(PED_COUNTS[currentQuality] * scale);
         buildingMeshes.forEach(handle => {
             if (handle && handle.mesh.isInstancedMesh) handle.mesh.count = Math.min(handle.records.length, limit);
         });
@@ -1328,6 +1695,16 @@ export function createMetropolitanCity(scene, supportsInstancing) {
         });
         hazeParticleCount = Math.max(40, Math.floor(hazeBasePositions.length / 3 * scale));
         hazeGeometry.setDrawRange(0, hazeParticleCount);
+    }
+
+    if (realShadows) {
+        scene.traverse(object => {
+            if (!object.isMesh || object === skyDome || object === sunDisc || object === moon) return;
+            const material = object.material;
+            if (!material || material.transparent || material.isMeshBasicMaterial) return;
+            object.castShadow = true;
+            object.receiveShadow = true;
+        });
     }
 
     applyLighting();
@@ -1346,19 +1723,21 @@ export function createMetropolitanCity(scene, supportsInstancing) {
             }
             const blend = dayBlend.value;
             const lightPulse = reducedMotion ? 0 : Math.sin(elapsed * 0.36);
-            sun.intensity = THREE.MathUtils.lerp(0.12, 2.1, blend) * (1 + lightPulse * 0.018);
-            ambient.intensity = THREE.MathUtils.lerp(0.62, 1.48, blend) * (1 + lightPulse * 0.012);
-            const windowBase = THREE.MathUtils.lerp(2.15, 0.06, blend);
+            sun.intensity = THREE.MathUtils.lerp(0.35, 2.7, blend) * (1 + lightPulse * 0.018);
+            ambient.intensity = THREE.MathUtils.lerp(0.9, 1.25, blend) * (1 + lightPulse * 0.012);
+            const windowBase = THREE.MathUtils.lerp(3.6, 0.06, blend);
             facadeMaterials.forEach(material => {
                 material.emissiveIntensity = windowBase * (1 + lightPulse * 0.035);
             });
-            lampMaterial.emissiveIntensity = THREE.MathUtils.lerp(2.2, 0.06, blend) * (1 + lightPulse * 0.04);
+            lampMaterial.emissiveIntensity = THREE.MathUtils.lerp(3.8, 0.06, blend) * (1 + lightPulse * 0.04);
             cloudMaterial.opacity = THREE.MathUtils.lerp(0.16, 0.5, blend) * (1 + lightPulse * 0.025);
             haze.material.opacity = THREE.MathUtils.lerp(0.1, 0.07, blend) * (1 + lightPulse * 0.06);
             const motionTime = reducedMotion ? 0 : elapsed;
             updateCars(motionTime, camera);
             updateClouds(motionTime);
             updateRipples(motionTime);
+            updatePedestrians(motionTime);
+            updateWheel(motionTime);
             aircraft.helicopter.position.set(
                 Math.sin(motionTime * 0.11) * HELICOPTER_PATH_RADIUS_X,
                 HELICOPTER_ALTITUDE + Math.sin(motionTime * 0.38) * 0.42,

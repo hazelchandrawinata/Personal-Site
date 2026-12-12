@@ -501,7 +501,7 @@
         return stop;
     }
 
-    if (isIOS || !window.THREE) {
+    if (!window.THREE) {
         console.warn("Three.js did not load; using the lightweight Canvas 2D background.");
         startCanvasFallback();
         return;
@@ -724,7 +724,277 @@
     );
     scene.add(dustParticles);
 
-    let rendererStopped = false;
+
+// ==========================================
+// LIVING_METROPOLITAN_PATCH_01
+// Persistent procedural metropolitan city
+// ==========================================
+
+const metropolitanCity = new THREE.Group();
+metropolitanCity.name = "LivingMetropolitan";
+
+const metropolitanGeometries = [];
+const metropolitanMaterials = [];
+
+function createCityMaterial(color, roughness = 0.72, metalness = 0.18) {
+    const material = new THREE.MeshStandardMaterial({
+        color,
+        roughness,
+        metalness
+    });
+
+    metropolitanMaterials.push(material);
+    return material;
+}
+
+function trackCityGeometry(geometry) {
+    metropolitanGeometries.push(geometry);
+    return geometry;
+}
+
+const buildingGeometry = trackCityGeometry(
+    new THREE.BoxGeometry(1, 1, 1)
+);
+
+const buildingMaterial = createCityMaterial(0x18202b, 0.58, 0.32);
+const glassMaterial = createCityMaterial(0x243747, 0.3, 0.65);
+const roadMaterial = createCityMaterial(0x11151b, 0.92, 0.05);
+const groundMaterial = createCityMaterial(0x171c23, 0.95, 0.02);
+const markingMaterial = createCityMaterial(0x9b835c, 0.7, 0.15);
+
+const buildingData = [];
+
+let buildingSeed = 417;
+
+function cityRandom() {
+    buildingSeed = (buildingSeed * 16807) % 2147483647;
+    return (buildingSeed - 1) / 2147483646;
+}
+
+// Procedural metropolitan blocks
+for (let row = 0; row < 5; row++) {
+    for (let column = 0; column < 13; column++) {
+
+        const x = (column - 6) * 2.15 + (row % 2) * 0.65;
+        const z = -3 - row * 2.7;
+
+        const width = 1.15 + cityRandom() * 0.55;
+        const depth = 1.15 + cityRandom() * 0.75;
+        const height = 2.2 + cityRandom() * 5.2;
+
+        buildingData.push({
+            x,
+            y: -3.45 + height / 2,
+            z,
+            width,
+            height,
+            depth
+        });
+    }
+}
+
+const buildings = new THREE.InstancedMesh(
+    buildingGeometry,
+    buildingMaterial,
+    buildingData.length
+);
+
+const buildingDummy = new THREE.Object3D();
+
+buildingData.forEach((building, index) => {
+    buildingDummy.position.set(
+        building.x,
+        building.y,
+        building.z
+    );
+
+    buildingDummy.scale.set(
+        building.width,
+        building.height,
+        building.depth
+    );
+
+    buildingDummy.updateMatrix();
+    buildings.setMatrixAt(index, buildingDummy.matrix);
+});
+
+buildings.instanceMatrix.needsUpdate = true;
+metropolitanCity.add(buildings);
+
+// Repeated illuminated architectural windows
+const windowGeometry = trackCityGeometry(
+    new THREE.PlaneGeometry(0.105, 0.075)
+);
+
+const windowMaterial = new THREE.MeshBasicMaterial({
+    color: 0xc6a56b,
+    transparent: true,
+    opacity: 0.42,
+    side: THREE.DoubleSide
+});
+
+metropolitanMaterials.push(windowMaterial);
+
+let windowCapacity = 0;
+
+buildingData.forEach(building => {
+    const columns = Math.max(2, Math.floor(building.width / 0.2));
+    const rows = Math.max(2, Math.floor(building.height / 0.3));
+
+    windowCapacity += columns * rows;
+});
+
+const windows = new THREE.InstancedMesh(
+    windowGeometry,
+    windowMaterial,
+    windowCapacity
+);
+
+let windowIndex = 0;
+
+buildingData.forEach(building => {
+    const columns = Math.max(2, Math.floor(building.width / 0.2));
+    const rows = Math.max(2, Math.floor(building.height / 0.3));
+
+    for (let row = 0; row < rows; row++) {
+        for (let column = 0; column < columns; column++) {
+
+            // Keep some windows naturally unlit.
+            if (cityRandom() > 0.68) continue;
+
+            buildingDummy.position.set(
+                building.x - building.width / 2 +
+                    (column + 0.5) * building.width / columns,
+
+                -3.45 + (row + 0.5) * building.height / rows,
+
+                building.z + building.depth / 2 + 0.012
+            );
+
+            buildingDummy.rotation.set(0, 0, 0);
+
+            buildingDummy.scale.set(1, 1, 1);
+            buildingDummy.updateMatrix();
+
+            windows.setMatrixAt(windowIndex++, buildingDummy.matrix);
+        }
+    }
+});
+
+windows.count = windowIndex;
+windows.instanceMatrix.needsUpdate = true;
+metropolitanCity.add(windows);
+
+// Ground and road infrastructure
+const ground = new THREE.Mesh(
+    trackCityGeometry(new THREE.PlaneGeometry(60, 45)),
+    groundMaterial
+);
+
+ground.rotation.x = -Math.PI / 2;
+ground.position.set(0, -3.55, -9);
+metropolitanCity.add(ground);
+
+const road = new THREE.Mesh(
+    trackCityGeometry(new THREE.PlaneGeometry(2.8, 42)),
+    roadMaterial
+);
+
+road.rotation.x = -Math.PI / 2;
+road.position.set(0, -3.525, -9);
+metropolitanCity.add(road);
+
+// Subtle road markings
+const markingGeometry = trackCityGeometry(
+    new THREE.PlaneGeometry(0.045, 0.75)
+);
+
+for (let i = 0; i < 24; i++) {
+    const marking = new THREE.Mesh(
+        markingGeometry,
+        markingMaterial
+    );
+
+    marking.rotation.x = -Math.PI / 2;
+    marking.position.set(
+        0,
+        -3.50,
+        -19 + i * 0.9
+    );
+
+    metropolitanCity.add(marking);
+}
+
+// Architectural glass accents
+const accentGeometry = trackCityGeometry(
+    new THREE.BoxGeometry(1.02, 0.025, 0.025)
+);
+
+const accentMaterial = createCityMaterial(0x49677a, 0.35, 0.6);
+
+buildingData.forEach((building, index) => {
+    if (index % 4 !== 0) return;
+
+    const accent = new THREE.Mesh(
+        accentGeometry,
+        accentMaterial
+    );
+
+    accent.position.set(
+        building.x,
+        -3.45 + building.height * 0.72,
+        building.z + building.depth / 2 + 0.025
+    );
+
+    metropolitanCity.add(accent);
+});
+
+metropolitanCity.scale.set(0.84, 0.82, 1);
+metropolitanCity.position.y = -0.65;
+
+scene.add(metropolitanCity);
+
+// City lighting
+const cityAmbientLight = new THREE.AmbientLight(0x8291a3, 0.62);
+const cityDirectionalLight = new THREE.DirectionalLight(0xc5d3e0, 0.68);
+
+cityDirectionalLight.position.set(-5, 10, 8);
+
+metropolitanCity.add(cityAmbientLight);
+metropolitanCity.add(cityDirectionalLight);
+
+// ==========================================
+// LIVING_METROPOLITAN_PATCH_01B
+// Suppress legacy background visuals
+// ==========================================
+
+function suppressLegacyVisual(object) {
+    if (!object) return;
+
+    if (Array.isArray(object)) {
+        object.forEach(item => {
+            if (item) item.visible = false;
+        });
+        return;
+    }
+
+    object.visible = false;
+}
+
+suppressLegacyVisual(cubeObjects);
+suppressLegacyVisual(currencyCoins);
+suppressLegacyVisual(connections);
+suppressLegacyVisual(connectionGlow);
+suppressLegacyVisual(transactionParticles);
+console.info(
+    "Living Metropolitan initialized:",
+    buildingData.length,
+    "buildings;",
+    windowIndex,
+    "window instances."
+);
+
+let rendererStopped = false;
     let fallbackStop = null;
     let dustBurstStartedAt = 0;
     let dustActiveCount = 0;
@@ -976,7 +1246,9 @@
             reducedMotionQuery.removeListener(handleMotionChange);
         }
         document.removeEventListener("visibilitychange", handleVisibility);
-        if (renderer) renderer.dispose();
+            metropolitanGeometries.forEach(geometry => geometry.dispose());
+    metropolitanMaterials.forEach(material => material.dispose());
+if (renderer) renderer.dispose();
         cubeGeometry.dispose();
         cubeMaterials.forEach(material => material.dispose());
         currencyCoinGeometry.dispose();

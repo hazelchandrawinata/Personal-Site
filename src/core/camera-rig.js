@@ -47,6 +47,11 @@ export function createCameraRig(camera, initialIndex, capabilities) {
     let elapsed = TRANSITION_SECONDS;
     let transitioning = false;
     let idleTime = 0;
+    let motionTime = 0;
+    const orbitCenter = center.clone();
+    const offset = new THREE.Vector3();
+    const lookOffset = new THREE.Vector3();
+    const yAxis = new THREE.Vector3(0, 1, 0);
     const pointer = new THREE.Vector2();
     const pointerTarget = new THREE.Vector2();
     const interpolatedTarget = new THREE.Vector3();
@@ -90,21 +95,30 @@ export function createCameraRig(camera, initialIndex, capabilities) {
                 camera.position.lerpVectors(startPosition, endPosition, progress);
                 interpolatedTarget.lerpVectors(startTarget, endTarget, progress);
                 camera.lookAt(interpolatedTarget);
-                if (elapsed >= TRANSITION_SECONDS) transitioning = false;
+                if (elapsed >= TRANSITION_SECONDS) { transitioning = false; motionTime = 0; }
                 return;
             }
 
             const waypoint = waypoints[activeIndex];
-            const drift = capabilities.reducedMotion ? 0 : 0.12;
+            motionTime += deltaSeconds;
+            const live = capabilities.reducedMotion ? 0 : Math.min(1, motionTime / 2.5);
+            // Slow cinematic sweep: the camera arcs around the city, drifts in and out, and floats up and down.
+            const angle = Math.sin(motionTime * 0.11) * 0.3 * live;
+            const dolly = 1 + Math.sin(motionTime * 0.07) * 0.07 * live;
+            const bob = Math.sin(motionTime * 0.19) * 0.6 * live;
+            offset.copy(waypoint.position).sub(orbitCenter);
+            offset.x *= dolly; offset.z *= dolly;
+            offset.applyAxisAngle(yAxis, angle);
+            lookOffset.copy(waypoint.target).sub(orbitCenter).applyAxisAngle(yAxis, angle);
             camera.position.set(
-                waypoint.position.x + Math.sin(idleTime * 0.18) * drift + pointer.x * 0.42,
-                waypoint.position.y + Math.sin(idleTime * 0.24) * drift + pointer.y * -0.22,
-                waypoint.position.z + Math.cos(idleTime * 0.16) * drift
+                orbitCenter.x + offset.x + pointer.x * 0.42,
+                waypoint.position.y + bob + pointer.y * -0.22,
+                orbitCenter.z + offset.z
             );
             camera.lookAt(
-                waypoint.target.x + pointer.x * -0.25,
+                orbitCenter.x + lookOffset.x + pointer.x * -0.25,
                 waypoint.target.y + pointer.y * 0.12,
-                waypoint.target.z
+                orbitCenter.z + lookOffset.z
             );
         },
         get isTransitioning() { return transitioning; },

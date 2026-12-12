@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { detectCapabilities } from "./core/capabilities.js";
 import { createCameraRig } from "./core/camera-rig.js";
 import { attachLifecycle } from "./core/lifecycle.js";
@@ -74,8 +75,20 @@ function initialize() {
     document.body.prepend(activeRenderer.domElement);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(48, 1, 0.5, 100);
-    city = createMetropolitanCity(scene, setup.supportsInstancing);
+    const camera = new THREE.PerspectiveCamera(48, 1, 0.5, 260);
+    city = createMetropolitanCity(scene, setup.supportsInstancing, setup.realShadows);
+    // Soft studio reflections so glass towers and wet asphalt pick up real-looking highlights.
+    try {
+        const pmrem = new THREE.PMREMGenerator(activeRenderer);
+        scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+        pmrem.dispose();
+        scene.traverse(object => {
+            const materials = object.material ? [].concat(object.material) : [];
+            materials.forEach(material => {
+                if (material.isMeshStandardMaterial && material.envMapIntensity === 1) material.envMapIntensity = 0.12;
+            });
+        });
+    } catch { /* reflections are optional */ }
     dayNight = attachDayNightToggle(city, capabilities.reducedMotion);
     const activeSlide = document.querySelector(".slide.is-active");
     const initialIndex = activeSlide ? Math.max(0, Number(activeSlide.id.replace("slide-", "")) - 1) : 0;

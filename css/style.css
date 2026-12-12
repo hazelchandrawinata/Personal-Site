@@ -257,18 +257,18 @@ a {
     z-index: 0;
     inset: 0;
     background:
-        linear-gradient(rgba(7, 12, 15, .28), rgba(7, 12, 15, .28)),
+        linear-gradient(rgba(7, 12, 15, .06), rgba(7, 12, 15, .06)),
         linear-gradient(90deg, rgba(6, 12, 15, .86) 0%, rgba(8, 14, 17, .67) 43%, rgba(7, 12, 15, .1) 100%),
-        linear-gradient(0deg, rgba(5, 9, 11, .65), transparent 44%, rgba(7, 12, 15, .13));
+        linear-gradient(0deg, rgba(5, 9, 11, .4), transparent 44%, rgba(7, 12, 15, .13));
     content: "";
     pointer-events: none;
 }
 
 :root.theme-day #presentation::before {
     background:
-        linear-gradient(rgba(11, 18, 19, .23), rgba(11, 18, 19, .23)),
+        linear-gradient(rgba(11, 18, 19, .03), rgba(11, 18, 19, .03)),
         linear-gradient(90deg, rgba(12, 19, 20, .79) 0%, rgba(13, 20, 21, .58) 43%, rgba(9, 15, 17, .12) 100%),
-        linear-gradient(0deg, rgba(8, 13, 14, .56), transparent 46%, rgba(11, 17, 18, .1));
+        linear-gradient(0deg, rgba(8, 13, 14, .28), transparent 46%, rgba(11, 17, 18, .1));
 }
 
 .slide {

@@ -29,13 +29,16 @@ export function createRenderer(canvas, capabilities, quality) {
         renderer.outputColorSpace = THREE.SRGBColorSpace;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1;
+        const realShadows = !capabilities.isMobile;
+        renderer.shadowMap.enabled = realShadows;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         renderer.setClearColor(0x03050a, 1);
         renderer.info.autoReset = true;
         renderer.domElement.id = "hz-3d-bg";
         renderer.domElement.setAttribute("aria-hidden", "true");
         renderer.domElement.dataset.webgl = targetType;
         renderer.domElement.style.touchAction = "pan-y";
-        return { renderer, context: targetContext, contextType: targetType, supportsInstancing };
+        return { renderer, context: targetContext, contextType: targetType, supportsInstancing, realShadows };
     }
 
     try {
