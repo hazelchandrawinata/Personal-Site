@@ -19,7 +19,9 @@
 html,
 body {
     width: 100%;
-    height: 100%;
+    min-height: 100%;
+    height: 100vh;
+    height: 100dvh;
     overflow: hidden;
 }
 
@@ -326,6 +328,7 @@ a {
 .intro-visual {
     display: flex;
     height: min(68vh, 650px);
+    height: min(68dvh, 650px);
     align-items: flex-end;
     justify-content: center;
     perspective: 1000px;
@@ -771,6 +774,7 @@ a {
 .closing-visual {
     display: flex;
     height: min(76vh, 720px);
+    height: min(76dvh, 720px);
     align-items: flex-end;
     justify-content: center;
     perspective: 1000px;
@@ -891,8 +895,36 @@ a {
     inset: 0;
     width: 100%;
     height: 100%;
+    height: 100vh;
+    height: 100dvh;
     opacity: .82;
     pointer-events: none;
+}
+
+.is-ios .navbar,
+.is-ios .slide-progress,
+.is-ios .interest-card,
+.is-ios .capability-card {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+.is-ios #presentation,
+.is-ios .slide,
+.is-ios .intro-visual,
+.is-ios .closing-visual {
+    perspective: none;
+    transform-style: flat;
+}
+
+.is-ios .intro-portrait,
+.is-ios .closing-portrait {
+    transform: none;
+    will-change: auto;
+}
+
+.is-ios .slide {
+    backface-visibility: visible;
 }
 
 @media (max-width: 720px) {

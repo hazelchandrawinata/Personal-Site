@@ -182,9 +182,15 @@ document.addEventListener("DOMContentLoaded", () => {
     updateControls();
     notifySlideChange();
 
+    const loaderSafetyTimeout = window.setTimeout(() => {
+        if (loader) loader.hidden = true;
+        animateSlideContent(slides[activeIndex]);
+    }, 2500);
+
     if (loader && window.gsap && !reducedMotion) {
         gsap.timeline({
             onComplete: () => {
+                window.clearTimeout(loaderSafetyTimeout);
                 loader.hidden = true;
                 animateSlideContent(slides[activeIndex]);
             }

@@ -2,17 +2,25 @@
     const canvasId = "hz-3d-bg";
     const compactQuery = window.matchMedia("(max-width: 720px)");
     const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const frameDuration = 1000 / 60;
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
+        || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    document.documentElement.classList.toggle("is-ios", isIOS);
+    const frameDuration = 1000 / (isIOS ? 30 : 60);
     let compactViewport = compactQuery.matches;
     let reducedMotion = reducedMotionQuery.matches;
     function createFrameScheduler(renderFrame) {
         let frameId = 0;
         let nextFrameTime = null;
+        let previousFrameTime = null;
 
         function tick(timestamp) {
             if (nextFrameTime === null) nextFrameTime = timestamp;
             if (timestamp + 1 >= nextFrameTime) {
-                renderFrame(timestamp);
+                const deltaSeconds = previousFrameTime === null
+                    ? 1 / 60
+                    : Math.min(Math.max((timestamp - previousFrameTime) / 1000, 0), 0.05);
+                previousFrameTime = timestamp;
+                renderFrame(timestamp, deltaSeconds);
                 nextFrameTime += frameDuration;
                 if (nextFrameTime <= timestamp) nextFrameTime = timestamp + frameDuration;
             }
@@ -298,9 +306,12 @@
             if (reducedMotion && !document.hidden) draw(0);
         }
 
-        function draw(timestamp) {
+        function draw(timestamp, deltaSeconds = 1 / 60) {
             if (fallbackStopped) return;
-            transitionState(currentState, targetState, reducedMotion ? 1 : 0.04);
+            const stateEase = reducedMotion
+                ? 1
+                : 1 - Math.pow(1 - 0.04, deltaSeconds * 60);
+            transitionState(currentState, targetState, stateEase);
             const time = reducedMotion ? 0 : timestamp * 0.001;
             const activeEdgeCount = Math.max(1, Math.round(currentState.connectionCount));
             const visualState = animationStates[targetStateIndex];
@@ -490,7 +501,7 @@
         return stop;
     }
 
-    if (!window.THREE) {
+    if (isIOS || !window.THREE) {
         console.warn("Three.js did not load; using the lightweight Canvas 2D background.");
         startCanvasFallback();
         return;
@@ -787,10 +798,12 @@
         pointerTarget.y = (event.clientY / window.innerHeight - 0.5) * 2;
     }
 
-    function render(timestamp) {
+    function render(timestamp, deltaSeconds = 1 / 60) {
         if (rendererStopped || !renderer) return;
         const elapsed = reducedMotion ? 0 : timestamp * 0.001;
-        const stateEase = reducedMotion ? 1 : 0.065;
+        const stateEase = reducedMotion
+            ? 1
+            : 1 - Math.pow(1 - 0.065, deltaSeconds * 60);
         transitionState(currentState, targetState, stateEase);
         pointer.x += (pointerTarget.x - pointer.x) * 0.045;
         pointer.y += (pointerTarget.y - pointer.y) * 0.045;
@@ -938,9 +951,9 @@
         renderer.render(scene, camera);
     }
 
-    function animate(timestamp) {
+    function animate(timestamp, deltaSeconds) {
         if (rendererStopped || document.hidden || reducedMotion) return;
-        render(timestamp);
+        render(timestamp, deltaSeconds);
     }
 
     const frameScheduler = createFrameScheduler(animate);
@@ -1025,9 +1038,19 @@
         console.warn("WebGL context was lost; switching to the Canvas 2D background.");
         switchToFallback();
     }, { once: true });
+    canvas.addEventListener("webglcontextrestored", () => {
+        if (!fallbackStop) return;
+        console.info("WebGL context restored; reloading the animated background.");
+        window.location.reload();
+    }, { once: true });
 
     window.addEventListener("resize", resize, { passive: true });
     window.addEventListener("pointermove", updatePointer, { passive: true });
+    window.addEventListener("touchmove", event => {
+        const touch = event.touches && event.touches[0];
+        if (!touch) return;
+        updatePointer({ clientX: touch.clientX, clientY: touch.clientY });
+    }, { passive: true });
     document.addEventListener("visibilitychange", handleVisibility);
     if (reducedMotionQuery.addEventListener) {
         reducedMotionQuery.addEventListener("change", handleMotionChange);

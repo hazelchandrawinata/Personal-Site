@@ -1,7 +1,8 @@
 const cursorGlow = document.querySelector(".cursor-glow");
 const parallaxVisuals = document.querySelectorAll(".intro-visual, .closing-visual");
 const canUseParallax = window.matchMedia("(pointer: fine)").matches
-    && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    && !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    && !document.documentElement.classList.contains("is-ios");
 
 if (canUseParallax) {
     window.addEventListener("pointermove", event => {
