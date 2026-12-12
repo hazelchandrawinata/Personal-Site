@@ -9,6 +9,11 @@
         gap: 12px;
     }
 
+    .day-night-toggle {
+        width: 34px;
+        height: 34px;
+    }
+
     .header-label {
         display: none;
     }
@@ -92,8 +97,9 @@
     }
 
     .intro-portrait {
-        width: 160%;
-        max-width: none;
+        width: 100%;
+        max-width: 100%;
+        margin-left: 0;
     }
 
     .intro-statement {
@@ -261,8 +267,8 @@
     }
 
     .closing-portrait {
-        width: 140%;
-        max-width: none;
+        width: 100%;
+        max-width: 100%;
     }
 
     .closing-headline {
@@ -291,20 +297,25 @@
         gap: 10px;
     }
 
+    .day-night-toggle {
+        width: 32px;
+        height: 32px;
+    }
+
     .slide {
         padding: 79px 7% 72px;
     }
 
     .slide-intro {
-        grid-template-columns: 1fr .78fr;
-        gap: 1%;
+        grid-template-columns: minmax(0, 2.15fr) minmax(82px, .95fr);
+        gap: 2%;
         padding-top: 72px;
         padding-bottom: 64px;
     }
 
     .intro-title {
-        font-size: clamp(39px, 10.1vw, 54px);
-        letter-spacing: -2px;
+        font-size: clamp(28px, 7.8vw, 42px);
+        letter-spacing: -1.5px;
     }
 
     .intro-copy .eyebrow {
@@ -339,8 +350,8 @@
     }
 
     .intro-portrait {
-        width: 170%;
-        margin-left: -12px;
+        width: 100%;
+        margin-left: 0;
     }
 
     .content-slide {
@@ -604,8 +615,8 @@
     }
 
     .closing-portrait {
-        width: 145%;
-        margin-left: -12px;
+        width: 100%;
+        margin-left: 0;
     }
 
     .presentation-controls {

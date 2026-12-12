@@ -1,0 +1,15 @@
+{
+  "name": "hazel-personal-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --format=iife --target=es2018 --minify --outfile=js/scene-bundle.js",
+    "dev": "node scripts/serve.mjs"
+  },
+  "dependencies": {
+    "three": "0.152.2"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.0"
+  }
+}

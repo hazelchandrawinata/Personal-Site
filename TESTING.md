@@ -1,0 +1,27 @@
+# Rendering and metropolitan scene checklist
+
+- [ ] Run `npm run build`; confirm there are no build errors or warnings.
+- [ ] Open `index.html` directly with `file://`; procedural scene assets render without a server or external textures.
+- [ ] Open `npm run dev` at `http://127.0.0.1:4173` and verify the same presentation.
+- [ ] Confirm the original eight slides, text, portrait, social icons, and `01/08` counter remain unchanged.
+- [ ] Test viewport widths 360px, 768px, and 1440px; verify the navbar, portraits, slide controls, counter, and text do not overlap.
+- [ ] Inspect each slide's camera view for streets, skyline, aerial views, parks, and waterfront; confirm the camera stays outside buildings.
+- [ ] Confirm varied towers, podiums/setbacks, roof details, procedural windows, soft ground shadows, sidewalks, street markings, and trees are visible.
+- [ ] Confirm low-rise infill buildings fill empty blocks without entering roads, parks, rooftop helipads, or the helicopter flight corridor.
+- [ ] Confirm the increased High-preset traffic stays evenly distributed, follows lanes, and maintains safe gaps at signals; headlights and taillights stay aligned.
+- [ ] Confirm aircraft, floating clouds, water ripples, haze, windows, and warning beacons animate smoothly in both day and night modes.
+- [ ] Open `?debug=roads`; confirm yellow lane guides stay inside the asphalt and red markers sit on road-network intersections.
+- [ ] Inspect each of the eight camera positions with `?debug=roads`; check that cars stay in their lanes, obey red lights, and do not overlap one another.
+- [ ] Confirm buildings, trees, and parks remain outside road and sidewalk exclusion zones; inspect the river crossings for continuous road surfaces.
+- [ ] Toggle day/night from the navbar; confirm the 1.5-second scene and UI transition, readable text, and mode-appropriate portrait treatment.
+- [ ] Reload and confirm the selected mode persists; clear the saved selection and confirm the system color-scheme preference is used.
+- [ ] Confirm night windows, streetlights, and river highlights become visible; verify the daytime sky, warm lighting, and softer shadows.
+- [ ] On iPhone Safari, test initial render, landscape/portrait rotation, address-bar movement, swipe, tab switching, and Low Power Mode.
+- [ ] On Android Chrome, test initial render, swipe, orientation changes, tab switching, and battery saver.
+- [ ] On desktop Chrome, Edge, Safari, and Firefox, test mouse parallax, keyboard navigation, wheel navigation, and all eight camera waypoints.
+- [ ] Confirm the render preset stays High; if FPS drops, resolution, traffic, and haze adapt without showing a quality selector.
+- [ ] Confirm no FPS or GPU debug panel appears, including when opening with `?debug=1`.
+- [ ] Hide and restore the tab; verify rendering pauses and resumes smoothly.
+- [ ] With WebGL disabled or unavailable, verify the static city preview and friendly status message appear without application console errors.
+- [ ] Simulate WebGL context loss/restoration in browser devtools; confirm the loop pauses and resumes without page reload.
+- [ ] Enable `prefers-reduced-motion`; verify the scene remains visible without camera drift.

@@ -157,17 +157,42 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
+    let touchStart = null;
+    document.addEventListener("pointerdown", event => {
+        if (event.pointerType !== "touch" || !event.isPrimary
+            || !(event.target instanceof Element) || !event.target.closest("#presentation")) return;
+        touchStart = { x: event.clientX, y: event.clientY };
+    }, { passive: true });
+
     document.addEventListener("pointerup", event => {
-        if (event.pointerType !== "touch" || isInteractiveTarget(event.target)) return;
+        if (event.pointerType !== "touch" || !event.isPrimary || !touchStart
+            || isInteractiveTarget(event.target)) {
+            touchStart = null;
+            return;
+        }
+        const deltaX = event.clientX - touchStart.x;
+        const deltaY = event.clientY - touchStart.y;
+        touchStart = null;
         const now = Date.now();
         if (now - lastTouchNavigation < 650) return;
         lastTouchNavigation = now;
-        if (event.clientX >= window.innerWidth / 2) {
-            goToSlide(activeIndex + 1);
-        } else {
-            goToSlide(activeIndex - 1);
+        if (Math.max(Math.abs(deltaX), Math.abs(deltaY)) > 40) {
+            const forward = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX < 0 : deltaY < 0;
+            goToSlide(activeIndex + (forward ? 1 : -1));
+        } else if (Math.abs(deltaX) < 12 && Math.abs(deltaY) < 12) {
+            goToSlide(activeIndex + (event.clientX >= window.innerWidth / 2 ? 1 : -1));
         }
-    });
+    }, { passive: true });
+
+    let lastWheelNavigation = 0;
+    window.addEventListener("wheel", event => {
+        if (Math.abs(event.deltaY) < 30) return;
+        event.preventDefault();
+        const now = Date.now();
+        if (now - lastWheelNavigation < 700) return;
+        lastWheelNavigation = now;
+        goToSlide(activeIndex + (event.deltaY > 0 ? 1 : -1));
+    }, { passive: false });
 
     const closingPortrait = document.querySelector(".closing-portrait");
     if (closingPortrait) {
