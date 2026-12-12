@@ -23,11 +23,13 @@ let rig = null;
 let loop = null;
 let fallback = null;
 let resourcesDisposed = false;
+let resizeScene = null;
 
 function applyQuality(level, resolutionScale = quality.resolutionScale) {
     if (city) city.setQuality(level, resolutionScale);
     if (!activeRenderer) return;
-    resizeRenderer(activeRenderer, quality);
+    if (resizeScene) resizeScene();
+    else resizeRenderer(activeRenderer, quality);
 }
 
 function switchToFallback() {
@@ -100,7 +102,10 @@ function initialize() {
         const dimensions = resizeRenderer(activeRenderer, quality);
         camera.aspect = dimensions.width / dimensions.height;
         camera.updateProjectionMatrix();
+        // Resizing wipes the canvas; draw right away so no black frame is shown.
+        try { activeRenderer.render(scene, camera); } catch { /* context may be lost */ }
     };
+    resizeScene = resize;
 
     loop = createRenderLoop({
         update(deltaSeconds, elapsed) {
@@ -113,6 +118,7 @@ function initialize() {
         quality,
         isTransitioning: () => Boolean(rig && rig.isTransitioning)
     });
+    try { activeRenderer.compile(scene, camera); } catch { /* shaders compile on first draw instead */ }
     resize();
     lifecycle = attachLifecycle({
         canvas: activeRenderer.domElement,

@@ -41,7 +41,6 @@ export function attachLifecycle({
         renderer.resetState();
         resize();
         status.remove();
-        if (onDispose) onDispose();
         syncLoop();
     }
 
